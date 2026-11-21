@@ -1454,6 +1454,21 @@ impl Cli {
                     }
                 }
             }
+            "/budget" => {
+                // `/budget 300` raises the write ceiling for this session, `/budget 0` removes it
+                match args.trim().parse::<usize>() {
+                    Ok(n) => {
+                        self.config.update(|c| c.write_call_budget = n);
+                        uprintln!("{}", paint(&format!("Write call budget set to {} ", if n == 0 { "no limit".into() } else { n.to_string() }), MINT));
+                    }
+                    Err(_) if args.trim().is_empty() => {
+                        let lim = |n: usize| if n == 0 { "no limit".to_string() } else { n.to_string() };
+                        uprintln!("  Write call budget: {}", lim(cfg.write_call_budget));
+                        uprintln!("  Read call budget: {}", lim(cfg.read_call_budget));
+                    }
+                    Err(_) => uprintln!("{}", paint(&format!("Not a number: {args} "), CORAL)),
+                }
+            }
             "/connect" => self.connect(&args.to_lowercase()).await,
             "/approval" => {
                 if args.is_empty() {
