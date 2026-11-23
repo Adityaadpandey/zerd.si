@@ -49,9 +49,8 @@ function connect(url) {
     const pending = new Map();
     const events = [];
     ws.onopen = () => resolve({
-      send(method, params = {}, sessionId) {
+      send(method, params = {}) {
         const msg = { id: ++id, method, params };
-        if (sessionId) msg.sessionId = sessionId;
         ws.send(JSON.stringify(msg));
         return new Promise((res, rej) => pending.set(msg.id, { res, rej }));
       },
@@ -72,28 +71,34 @@ function connect(url) {
   });
 }
 
-const cdp = await connect(await wsUrl());
-const { targetId } = await cdp.send("Target.createTarget", { url: "about:blank" });
-let sessionId;
-await cdp.send("Target.attachToTarget", { targetId, flatten: true }).then((r) => { sessionId = r.sessionId; });
+// Open a fresh page target and talk to it over its own debugger URL. A flattened browser-level
+// session (Target.attachToTarget with flatten:true) never gets its replies routed back on this
+// Chrome build, so every page call after the attach hangs. The per-target socket does not.
+async function newPage() {
+  // Chrome needs a moment before it answers on the debugging port.
+  await wsUrl();
+  const list = await (await fetch(`http://127.0.0.1:${PORT}/json/new?about:blank`, { method: "PUT" })).json();
+  const cdp = await connect(list.webSocketDebuggerUrl);
+  for (const m of ["Page.enable", "Runtime.enable", "Log.enable", "Network.enable"]) await cdp.send(m);
+  return cdp;
+}
+const cdp = await newPage();
 
-const evaluate = async (expr, sid = sessionId) => {
-  const r = await cdp.send("Runtime.evaluate", {
+const evaluate = async (expr, c = cdp) => {
+  const r = await c.send("Runtime.evaluate", {
     expression: expr,
     returnByValue: true,
     awaitPromise: true,
-  }, sid);
+  });
   if (r.exceptionDetails) throw new Error(r.exceptionDetails.text + " :: " + (r.exceptionDetails.exception?.description || ""));
   return r.result.value;
 };
 
-for (const m of ["Page.enable", "Runtime.enable", "Log.enable", "Network.enable"]) await cdp.send(m, {}, sessionId);
-
 const consoleIssues = [];
 const scrubRequests = [];
 
-const goto = async (url, sid = sessionId) => {
-  await cdp.send("Page.navigate", { url }, sid);
+const goto = async (url, c = cdp) => {
+  await c.send("Page.navigate", { url });
   await sleep(2500);
 };
 
@@ -117,7 +122,7 @@ console.log("FIRST_VIEWPORT", JSON.stringify(await evaluate(`(() => {
 for (const w of [390, 768, 1024, 1440]) {
   await cdp.send("Emulation.setDeviceMetricsOverride", {
     width: w, height: 900, deviceScaleFactor: 1, mobile: w < 768,
-  }, sessionId);
+  });
   await sleep(400);
   console.log(`OVERFLOW_${w}`, JSON.stringify(await evaluate(`(() => {
     const iw = window.innerWidth;
@@ -127,7 +132,7 @@ for (const w of [390, 768, 1024, 1440]) {
     return { scrollWidth: document.documentElement.scrollWidth, innerWidth: iw, overflow: document.documentElement.scrollWidth > iw, offenders: bad };
   })()`)));
 }
-await cdp.send("Emulation.clearDeviceMetricsOverride", {}, sessionId);
+await cdp.send("Emulation.clearDeviceMetricsOverride");
 
 // 3. the film is gone: no canvas, no /scrub/ request
 await goto(`${BASE}/`);
@@ -159,13 +164,9 @@ console.log("CONSOLE_ISSUES", consoleIssues.length);
 for (const i of consoleIssues.slice(0, 12)) console.log("   ", i);
 
 // 6. reduced motion: everything in normal document flow, nothing hidden
-const rm = await cdp.send("Target.createTarget", { url: "about:blank" });
-const rmAttach = await cdp.send("Target.attachToTarget", { targetId: rm.targetId, flatten: true });
-const rmSession = rmAttach.sessionId;
-await cdp.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] }, rmSession);
-await cdp.send("Page.enable", {}, rmSession);
-await cdp.send("Runtime.enable", {}, rmSession);
-await goto(`${BASE}/`, rmSession);
+const rmCdp = await newPage();
+await rmCdp.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+await goto(`${BASE}/`, rmCdp);
 console.log("REDUCED_MOTION", JSON.stringify(await evaluate(`(() => {
   const order = [".hero", ".receipt-sec", ".recording-sec", ".teaser-sec", ".install-sec", ".faq-sec"];
   const res = {};
@@ -179,20 +180,20 @@ console.log("REDUCED_MOTION", JSON.stringify(await evaluate(`(() => {
   res.hiddenElements = [...document.querySelectorAll("main *")].filter(e => getComputedStyle(e).visibility === "hidden" && e.getBoundingClientRect().height > 0).length;
   res.canvas = document.querySelectorAll("canvas").length;
   return res;
-})()`, rmSession), null, 1));
+})()`, rmCdp), null, 1));
 
 // 7. screenshots for the record
 const shot = async (path) => {
-  const r = await cdp.send("Page.captureScreenshot", { format: "png" }, sessionId);
+  const r = await cdp.send("Page.captureScreenshot", { format: "png" });
   writeFileSync(path, Buffer.from(r.data, "base64"));
 };
-await cdp.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false }, sessionId);
+await cdp.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
 await goto(`${BASE}/`);
 await shot("/tmp/shot-hero.png");
 await evaluate("document.querySelector('.receipt-sec').scrollIntoView()");
 await sleep(500);
 await shot("/tmp/shot-receipt.png");
-await cdp.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true }, sessionId);
+await cdp.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
 await goto(`${BASE}/`);
 await shot("/tmp/shot-mobile.png");
 console.log("SCREENSHOTS", ["/tmp/shot-hero.png", "/tmp/shot-receipt.png", "/tmp/shot-mobile.png"].join(" "));
