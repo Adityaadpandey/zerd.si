@@ -256,6 +256,10 @@ async fn open(mode: &str, port: u64, headed: bool) -> Result<Conn, String> {
         "--use-mock-keychain".into(),
         "--password-store=basic".into(),
         "--disable-gpu".into(),
+        // Chrome's own sandbox needs privileges a headless agent run does not have. When it cannot
+        // initialise, the browser process traps and every DevTools call hangs with no answer. The
+        // browser we start here only ever loads pages the user asked for, so it does not need one.
+        "--no-sandbox".into(),
         "about:blank".into(),
     ];
     if !headed {
