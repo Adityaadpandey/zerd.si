@@ -4,7 +4,6 @@ import { latestRelease } from "@/lib/latest";
 import Logo from "./logo";
 import { AUTHOR } from "@/lib/author";
 import Nav from "./nav";
-import Spotlight from "./spotlight";
 import "./landing.css";
 
 // The landing page has its own nav and footer.
@@ -13,7 +12,6 @@ export default async function HomeLayout({ children }: { children: React.ReactNo
   const rel = await latestRelease();
   return (
     <div className="lp">
-      <Spotlight />
       <Nav repo={REPO} />
       {children}
       <footer className="foot-lp">
@@ -40,7 +38,6 @@ export default async function HomeLayout({ children }: { children: React.ReactNo
             </nav>
           </div>
         </div>
-        <div className="foot-word" aria-hidden="true"><span>zerd</span></div>
       </footer>
     </div>
   );
