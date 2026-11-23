@@ -22,7 +22,7 @@ const DEFAULT_URL: &str = "https://www.zerd.si/api/telemetry";
 /// Tools zerd ships. Anything else (an MCP tool, a user's own tool or sub-agent) could carry a private name, so it
 /// is counted under "other".
 const BUILTIN: &[&str] = &[
-    "advisor", "ask_user", "edit", "git", "glob", "graph", "grep", "list_dir", "notes", "outline", "parallel_tasks", "read_file", "recall_result", "search", "shell", "todos", "tool_search",
+    "advisor", "ask_user", "browser", "edit", "git", "glob", "graph", "grep", "list_dir", "notes", "outline", "parallel_tasks", "read_file", "recall_result", "search", "shell", "todos", "tool_search",
     "use_skill", "web_fetch", "web_search", "write_file",
 ];
 

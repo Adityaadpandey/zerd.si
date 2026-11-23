@@ -40,3 +40,4 @@ mod test_memory_scope;
 mod test_task_modes;
 mod test_task_verify;
 mod test_workspace;
+mod test_browser;

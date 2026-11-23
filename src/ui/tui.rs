@@ -33,6 +33,7 @@ fn title_of(name: &str) -> &str {
         "list_dir" => "List",
         "web_search" => "Web Search",
         "web_fetch" => "Fetch",
+        "browser" => "Browser",
         "todos" => "Todos",
         "ask_user" => "Question",
         "memory" => "Memory",
@@ -61,7 +62,7 @@ fn kind_color(name: &str) -> &'static str {
         "read_file" | "glob" | "grep" | "list_dir" | "search" | "graph" => SKY,
         "edit" | "write_file" => AMBER,
         "shell" | "ask_user" => LAVENDER,
-        "web_search" | "web_fetch" => TEAL,
+        "web_search" | "web_fetch" | "browser" => TEAL,
         "memory" | "todos" | "use_skill" => MINT,
         _ => "#a39c8c",
     }

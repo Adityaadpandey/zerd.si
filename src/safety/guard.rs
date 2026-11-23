@@ -13,7 +13,7 @@ const TEMPLATE_SUFFIXES: &[&str] = &[".example", ".sample", ".template", ".dist"
 /// Tools that only look: they may open skill files outside the workspace, nothing else.
 const READ_TOOLS: &[&str] = &["read_file", "list_dir", "grep", "glob", "outline"];
 const BUILTIN_TOOLS: &[&str] = &[
-    "read_file", "write_file", "edit", "shell", "list_dir", "grep", "search", "outline", "git", "glob", "web_search", "web_fetch", "todos", "memory",
+    "read_file", "write_file", "edit", "shell", "list_dir", "grep", "search", "outline", "git", "glob", "web_search", "web_fetch", "browser", "todos", "memory",
     "use_skill", "graph", "parallel_tasks", "ask_user", "notes", "advisor", "recall_result",
 ];
 
