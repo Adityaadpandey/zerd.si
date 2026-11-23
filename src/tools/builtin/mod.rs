@@ -1,6 +1,7 @@
 //! The built-in tools.
 pub mod advisor;
 pub mod ask_user;
+pub mod browser;
 pub mod edit_file;
 pub mod git;
 pub mod glob;
@@ -38,6 +39,7 @@ pub fn all_builtin(config: &ConfigHandle) -> Vec<Arc<dyn Tool>> {
         Arc::new(search::SearchTool::new(config.clone())),
         Arc::new(glob::GlobTool::new(config.clone())),
         Arc::new(git::GitTool),
+        Arc::new(browser::BrowserTool::default()),
         Arc::new(web_search::WebSearchTool),
         Arc::new(web_fetch::WebFetchTool::new(config.clone())),
         Arc::new(todo::TodosTool::default()),
