@@ -52,7 +52,16 @@ function connect(url) {
       send(method, params = {}) {
         const msg = { id: ++id, method, params };
         ws.send(JSON.stringify(msg));
-        return new Promise((res, rej) => pending.set(msg.id, { res, rej }));
+        // Chrome can accept the websocket and then never answer. Without a deadline the whole check
+        // hangs with no output, so every call gives up and says what went wrong.
+        return new Promise((res, rej) => {
+          pending.set(msg.id, { res, rej });
+          setTimeout(() => {
+            if (!pending.has(msg.id)) return;
+            pending.delete(msg.id);
+            rej(new Error(`Chrome did not answer ${method} within 15s. This Chrome build may be blocking the DevTools protocol.`));
+          }, 15000);
+        });
       },
       events,
       close: () => ws.close(),
