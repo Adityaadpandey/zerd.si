@@ -24,6 +24,9 @@ const chrome = spawn(CHROME, [
   // nobody can click in a headless run, and every CDP call hangs.
   "--use-mock-keychain",
   "--password-store=basic",
+  // Chrome's own sandbox needs privileges a headless run does not have. When it cannot initialise,
+  // the browser process traps and every DevTools call hangs with no answer.
+  "--no-sandbox",
   "about:blank",
 ], { stdio: "ignore" });
 
@@ -92,6 +95,12 @@ async function newPage() {
   return cdp;
 }
 const cdp = await newPage();
+
+// Headless Chrome starts at a small viewport. The first-screen check is about a desktop visitor, so
+// measure at 1440x900 like the rest of the checks.
+await cdp.send("Emulation.setDeviceMetricsOverride", {
+  width: 1440, height: 900, deviceScaleFactor: 1, mobile: false,
+});
 
 const evaluate = async (expr, c = cdp) => {
   const r = await c.send("Runtime.evaluate", {
@@ -174,6 +183,9 @@ for (const i of consoleIssues.slice(0, 12)) console.log("   ", i);
 
 // 6. reduced motion: everything in normal document flow, nothing hidden
 const rmCdp = await newPage();
+await rmCdp.send("Emulation.setDeviceMetricsOverride", {
+  width: 1440, height: 900, deviceScaleFactor: 1, mobile: false,
+});
 await rmCdp.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
 await goto(`${BASE}/`, rmCdp);
 console.log("REDUCED_MOTION", JSON.stringify(await evaluate(`(() => {

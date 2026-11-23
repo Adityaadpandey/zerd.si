@@ -6,6 +6,8 @@ const FILES = {
 export type BrandName = keyof typeof FILES;
 
 export function Brand({ name, size = 18 }: { name: BrandName; size?: number }) {
+  // These sit below the fold. Next preloads every image it finds in the HTML, and Chrome then warns
+  // that the preloaded file was never used, so load them lazily instead.
   // eslint-disable-next-line @next/next/no-img-element
-  return <img className="brand-ic" src={`/logos/${FILES[name]}`} alt="" width={size} height={size} draggable={false} />;
+  return <img className="brand-ic" src={`/logos/${FILES[name]}`} alt="" width={size} height={size} loading="lazy" draggable={false} />;
 }
