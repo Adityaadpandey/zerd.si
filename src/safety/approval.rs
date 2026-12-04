@@ -6,6 +6,7 @@ use crate::util::re::{lit, lit_i, Re};
 use futures::future::BoxFuture;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Instant;
 
@@ -270,6 +271,8 @@ pub struct ApprovalManager {
     rules: Mutex<Rules>,
     /// Total seconds spent waiting for the user's answer; the agent's clock stops meanwhile.
     pub waited: Mutex<f64>,
+    /// True while a loop runs with nobody at the keyboard: a question is refused at once instead of left open for hours.
+    pub unattended: AtomicBool,
     unsandboxed: fn(&str) -> bool,
 }
 
@@ -284,6 +287,7 @@ impl ApprovalManager {
             always_commands: Mutex::new(HashSet::new()),
             verify_commands: verify_commands.iter().map(|c| c.trim().to_string()).filter(|c| !c.is_empty()).collect(),
             waited: Mutex::new(0.0),
+            unattended: AtomicBool::new(false),
             unsandboxed: super::sandbox::is_unsandboxed,
         }
     }
@@ -416,6 +420,15 @@ impl ApprovalManager {
 
     /// Ask the user. With nobody to ask (single-run mode), fail closed instead of approving silently.
     pub async fn request_confirmation(&self, confirmation: ToolConfirmation) -> Decision {
+        if self.unattended.load(Ordering::SeqCst) {
+            // e.g. `pkill -f "next build"` in a loop left overnight: a prompt would sit there until morning and the
+            // whole run with it, so say no right away and let the model find another way or note the block
+            return Decision {
+                approved: false,
+                always: false,
+                feedback: Some("This needs the user's approval and the loop is running unattended, so it was refused without waiting. Do not retry it. Do the rest of the work another way, and if this was essential, write it under # Progress as blocked and move on.".into()),
+            };
+        }
         let cb = self.confirmation_callback.lock().unwrap().clone();
         let Some(cb) = cb else {
             crate::headless::block(&format!("needs approval: {}", confirmation.command.as_deref().unwrap_or(&confirmation.description)));
@@ -450,6 +463,16 @@ fn _unused(_: HashMap<u8, u8>) {}
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn an_unattended_loop_refuses_a_question_instead_of_waiting() {
+        let m = ApprovalManager::new(ApprovalPolicy::Auto, Path::new("."), &[]);
+        let ask = || ToolConfirmation { tool_name: "shell".into(), params: serde_json::json!({}), description: "pkill".into(), diff: None, affected_paths: vec![], command: Some("pkill -f next".into()), is_dangerous: false };
+        m.unattended.store(true, Ordering::SeqCst);
+        // no callback is set, and a real prompt would hang here; the answer must come back at once
+        let d = tokio::time::timeout(std::time::Duration::from_secs(2), m.request_confirmation(ask())).await.expect("did not wait");
+        assert!(!d.approved && d.feedback.unwrap().contains("unattended"));
+    }
 
     #[test]
     fn safe_and_unsafe() {

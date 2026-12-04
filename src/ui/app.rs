@@ -868,6 +868,7 @@ impl Cli {
         let mgr = self.agent().session.approval_manager.clone();
         let before = mgr.policy();
         mgr.set_policy(ApprovalPolicy::Auto); // nobody to ask mid-loop, so approve what is safe to approve
+        mgr.unattended.store(true, std::sync::atomic::Ordering::SeqCst); // and what still needs a yes is refused, not waited on all night
         let rel = format!(".zerd/loop/{}.md", chrono::Local::now().format("%Y%m%d-%H%M%S"));
         let file = self.config.get().cwd.join(&rel);
         let mut stop = "interrupted".to_string();
@@ -940,6 +941,7 @@ impl Cli {
             }
         }
         mgr.set_policy(before);
+        mgr.unattended.store(false, std::sync::atomic::Ordering::SeqCst);
         uprintln!("{}", paint(&format!("  loop {stop}"), if stop.starts_with("finished") { MINT } else { AMBER }));
     }
 

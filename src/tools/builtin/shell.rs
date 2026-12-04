@@ -51,8 +51,25 @@ fn jobs() -> &'static Mutex<HashMap<usize, Arc<BackgroundJob>>> {
     J.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
+/// A background job may run this long. A `pnpm build` or dev server forgotten in the background keeps eating the
+/// machine for the rest of the run (one loop had builds still alive hours later), so past this it is stopped.
+const MAX_JOB_SECS: u64 = 30 * 60;
+
+/// Stop jobs older than `limit`; they are then announced as failed like any other, so the model hears about it.
+fn reap_stale(limit: Duration) {
+    if cfg!(test) {
+        return; // the job table is process-wide, one test must not kill another's job
+    }
+    for j in jobs().lock().unwrap().values() {
+        if !j.done() && j.started.elapsed() > limit {
+            killpg(j.pid);
+        }
+    }
+}
+
 /// Jobs that ended since the last call, each returned once.
 pub fn finished_jobs() -> Vec<Arc<BackgroundJob>> {
+    reap_stale(Duration::from_secs(MAX_JOB_SECS));
     let map = jobs().lock().unwrap();
     let mut out: Vec<Arc<BackgroundJob>> = map.values().filter(|j| j.done() && !*j.announced.lock().unwrap()).cloned().collect();
     out.sort_by_key(|j| j.id);
