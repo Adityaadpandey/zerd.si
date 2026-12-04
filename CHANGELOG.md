@@ -4,6 +4,22 @@ All notable changes to zerd. Newest first. Versions follow [semver](https://semv
 
 ## Unreleased
 
+## 0.1.6
+
+- `zerd run --task <file> --headless` runs unattended with caps, exit codes and a `receipt.json`. The receipt says whether the work is complete, stopped or incomplete, keeps the agent's own summary, lists every question it could not ask, explains a missing cost, and marks checks that were already red as `baseline_red`. Rounds are capped by the task file (`max_rounds`, default 60); running out exits 4 as incomplete.
+- Headless runs stay on the issue: unrelated fixes and `git stash` are forbidden, unrelated findings go to an `out_of_scope` list, and risky diffs (auth, routes, middleware, size) get a review that is always recorded in the receipt.
+- A post-run scope check fails on forbidden paths, new `.sql` files, and deleted or weakened tests. The sandbox `prisma` shim exits 1, so an agent can never run `migrate` or `db push`.
+- `browser` tool: drive headless or attached Chrome over CDP, with a landing-page check script that has a deadline and a keychain-safe launch.
+- `/add-dir` lets a sibling repo join the workspace mid-session, and the outside-workspace refusal now says so.
+- `/budget` shows or changes the tool-call ceiling.
+- `/loop` is steadier: each round starts clean, a loop stops after 3 idle rounds, a stuck round is pushed to run the first open check, DONE must be proven a second time, approval questions are refused at once, and background jobs stop after 30 minutes. A request is sent back when its task list is still open or a UI change was never looked at.
+- Edits are more forgiving: runs of spaces and tabs inside a line are ignored when matching, a failed edit shows the closest lines with whitespace spelled out, and the result says when `old_string` was not byte-exact but still matched one place.
+- Old tool results are cleared from 100k prompt tokens instead of 180k, so big file reads stop riding along on every later turn.
+- A model that is cooling down is still tried when it is the only one, and a dropped connection is retried for about 45 seconds.
+- `verify` runs a package's own test script as a check, and the profile finds the packages of a JS workspace.
+- Dropped screenshot paths work on Windows.
+- New landing page: hero-first layout with copy built around what the buyer gets.
+
 ## 0.1.5
 
 - zerd is open source under the MIT license. It was source-available before; you can now copy, modify and redistribute the code.
