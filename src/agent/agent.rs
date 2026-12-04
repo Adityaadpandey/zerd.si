@@ -38,6 +38,15 @@ use tokio::sync::mpsc::UnboundedSender;
 
 pub type Tx = UnboundedSender<AgentEvent>;
 
+/// Files whose result has to be seen on a screen, not only compiled.
+const UI_SUFFIX: &[&str] = &[".tsx", ".jsx", ".css", ".scss", ".vue", ".svelte", ".html"];
+
+/// A shell command that shows the page: a screenshot, a headless browser, a playwright run.
+fn looks_at_page() -> &'static Re {
+    static R: OnceLock<Re> = OnceLock::new();
+    R.get_or_init(|| lit_i(r"screenshot|playwright|puppeteer|headless|chrome|check-landing|\.png\b"))
+}
+
 const DOC_SUFFIX: &[&str] = &[".md", ".mdx", ".txt", ".rst"];
 /// What the scout is sent ahead of the user's request. Without it the scout reads "fix the checkout bug" as its own
 /// job and spends its turns trying to solve it, when all the main agent needs back is where to look.
@@ -212,6 +221,8 @@ pub struct Agent {
     quiet_rounds: usize,
     edited: bool,
     fix_nudged: bool,
+    /// This request opened the page or took a screenshot, so a UI change was looked at and not only compiled.
+    looked: bool,
     wants_change: bool,
     is_review: bool,
     waited_base: f64,
@@ -345,6 +356,7 @@ impl Agent {
             quiet_rounds: 0,
             edited: false,
             fix_nudged: false,
+            looked: false,
             wants_change: false,
             is_review: false,
             waited_base: 0.0,
@@ -668,6 +680,7 @@ impl Agent {
         self.quiet_rounds = 0; // rounds in a row where the model said nothing, only called tools
         self.edited = false;
         self.fix_nudged = false;
+        self.looked = false;
         self.capped_last = false;
         self.estimate = oriented.as_ref().map_or(0, |o| o.rounds);
         self.over_noted = false;
@@ -723,6 +736,7 @@ impl Agent {
         let mut before: Option<Snapshot> = before;
         let mut baseline: std::collections::BTreeMap<String, crate::agent::verify::CheckResult> = Default::default(); // clean-tree result per failing check
         let mut final_response: Option<String> = None;
+        let (mut open_pushed, mut looked_pushed) = (false, false);
         let (mut nudged, mut signatures_checked, mut reviews, mut grounded_once, mut rewrote, mut stop_blocks, mut pushed_once, mut red_pushed, mut proof_asked) = (false, false, 0usize, false, false, 0usize, false, false, false);
         let mut sent_back = self.fix_brief.clone(); // findings the author was just asked to fix: the next review checks that fix
 
@@ -888,6 +902,28 @@ impl Agent {
                 break;
             }
             let only_docs = task.changed_files.iter().all(|f| DOC_SUFFIX.iter().any(|s| f.to_lowercase().ends_with(s)));
+            let can_push = self.wants_change && !self.is_review && !self.capped_last && !cfg.sub_agent && !task.expired();
+            if can_push && !open_pushed && !self.unfinished_todos().is_empty() {
+                // "the icons are still not there" after a 12-minute run usually means half the list was never touched
+                open_pushed = true;
+                self.nudged("open_todos");
+                let open = self.unfinished_todos();
+                notice(&tx, format!("{} item(s) on the task list are still open; sending it back", open.len()));
+                self.add_user(&format!(
+                    "You ended with these still open on your task list: {}. Finish each one now, or drop it from the list and say in the answer why it no longer applies. Do not report the request as done while items it asked for are open.",
+                    open.iter().take(8).cloned().collect::<Vec<_>>().join("; ")
+                ));
+                continue;
+            }
+            if can_push && !looked_pushed && !self.looked && task.changed_files.iter().any(|f| UI_SUFFIX.iter().any(|s| f.to_lowercase().ends_with(s))) {
+                // a clean tsc says nothing about a missing logo or a wrong width: the page has to be seen once
+                looked_pushed = true;
+                proof_asked = true; // seeing the page is the proof, so the generic "run one command" ask would only repeat it
+                self.nudged("not_looked");
+                notice(&tx, "UI files changed but the result was never looked at; sending it back to check it");
+                self.add_user("You changed UI files but never looked at the result; a typecheck cannot show a missing icon, a wrong width or a broken layout. Open the page (the browser tool, or a screenshot script) at desktop and phone width, compare it with what the user asked for (and with the reference if there was one), and fix what is off. In the answer, say what you saw in one line per thing the user asked for.");
+                continue;
+            }
             if checks.is_empty() && cfg.auto_verify && !only_docs && self.green_checks.is_empty() && !proof_asked && self.wants_change && !self.is_review && !self.capped_last && !cfg.sub_agent && !task.expired() {
                 // nothing of ours can check these files (a .ts file with no tsc installed, a .sql migration, a shell
                 // script), so the one who wrote the change shows it works, once
@@ -1855,6 +1891,9 @@ impl Agent {
                     self.unasked.push(what.trim().to_string());
                 }
                 let mut result = result;
+                if result.success && (tc.name == "browser" || (tc.name == "shell" && looks_at_page().is_match(&cmd))) {
+                    self.looked = true;
+                }
                 if let Some(note) = unchecked_by_eslint(&cmd) {
                     result.output.push_str(&note); // or "eslint passed" gets reported as if globals.css was checked
                 }
@@ -1889,6 +1928,14 @@ mod tests {
         assert!(!text_call().is_match("plain answer"));
         assert!(overflow().is_match("This model's maximum context length is 8192 tokens"));
         assert!(not_overflow().is_match("rate limit: too many tokens per minute"));
+    }
+
+    #[test]
+    fn a_screenshot_or_headless_run_counts_as_looking_at_the_page() {
+        assert!(looks_at_page().is_match("node scripts/check-landing.mjs"));
+        assert!(looks_at_page().is_match("pnpm exec playwright test --project=desktop"));
+        assert!(looks_at_page().is_match("google-chrome --headless --screenshot=a.png http://localhost:3000"));
+        assert!(!looks_at_page().is_match("npx tsc --noEmit"));
     }
 
     #[test]

@@ -305,3 +305,23 @@ async fn a_change_nothing_can_check_is_sent_back_once_for_proof() {
     assert_eq!(request_count(&a), 3); // asked once, then the answer stands
     assert_eq!(rep["status"], "unverified", "{rep}");
 }
+
+#[tokio::test]
+async fn a_ui_change_nobody_looked_at_is_sent_back_once_to_be_seen() {
+    let d = repo();
+    let cfg = cfg_for(d.path(), |_| {});
+    let mut a = scripted(cfg, vec![write("hero.css"), text("done"), text("the logo is missing at phone width, fixing")]).await;
+    go(&mut a, "make the logo visible in the header").await;
+    assert!(last_content(&a, 2).contains("never looked at the result"), "{}", last_content(&a, 2));
+    assert_eq!(request_count(&a), 3); // asked once, then the answer stands
+}
+
+#[tokio::test]
+async fn a_screenshot_run_counts_as_having_looked() {
+    let d = repo();
+    let cfg = cfg_for(d.path(), |_| {});
+    let shot = call("shell", json!({"command": "echo shot > page.png"}));
+    let mut a = scripted(cfg, vec![write("hero.css"), shot, text("done")]).await;
+    go(&mut a, "make the logo visible in the header").await;
+    assert!(!last_content(&a, 2).contains("never looked at the result"));
+}
