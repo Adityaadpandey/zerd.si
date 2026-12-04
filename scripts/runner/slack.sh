@@ -48,11 +48,11 @@ slack_wait() {
   return 1
 }
 
-# slack_confirm <text> [seconds]: post the question, wait for the answer. Default answer is NO.
-# Example: slack_confirm "push zerd/issue-12? 3 files changed" 900
+# slack_confirm <text> [seconds] [thread_ts]: post the question, wait for the answer. Default answer is NO.
+# Example: slack_confirm "push zerd/issue-12? 3 files changed" 900 "$thread"
 slack_confirm() {
   slack_on || return 0                                  # Slack not set up: no gate, same as before
-  local ts; ts=$(slack_say "$1"$'\n\n'"React :white_check_mark: to allow, :x: to deny. No answer in ${2:-900}s counts as no.")
+  local ts; ts=$(slack_say "$1"$'\n\n'"React :white_check_mark: to allow, :x: to deny. No answer in ${2:-900}s counts as no." "${3:-}")
   [[ -n $ts ]] || return 1                              # could not even ask, so do not go ahead
   slack_wait "$ts" "${2:-900}"
 }
