@@ -393,6 +393,16 @@ async fn not_in_plan_falls_back_with_notice_and_cools_model() {
     assert_eq!(usable, ["m2"]);
 }
 
+/// The only model had one bad call a moment ago: the next request must still try it, not fail with "No usable model".
+#[tokio::test]
+async fn a_cooling_model_is_still_tried_when_nothing_else_is_left() {
+    let (c, _fake) = make_client(vec![("m1", vec![Step::Say("hi")])], &[]);
+    c.registry.mark_down("m1", 60.0);
+    let (usable, skipped) = Router::new(c.config.clone()).candidates(&c.registry, "default", false, 0);
+    assert_eq!(usable, ["m1"]);
+    assert!(skipped.is_empty(), "{skipped:?}");
+}
+
 /// A helper model whose key is rejected: the next model answers, and the dead one is not asked again on the next call.
 #[tokio::test]
 async fn a_rejected_key_falls_back_once_and_the_model_is_skipped_afterwards() {

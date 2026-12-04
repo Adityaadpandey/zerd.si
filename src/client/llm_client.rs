@@ -127,7 +127,7 @@ pub struct LLMClient {
 impl LLMClient {
     pub fn new(config: ConfigHandle, tracer: Arc<Tracer>) -> LLMClient {
         let registry = Arc::new(ModelRegistry::new(config.clone(), crate::config::loader::get_data_dir()));
-        LLMClient { router: Router::new(config.clone()), config, tracer, registry, adapters: Mutex::new(HashMap::new()), state: Mutex::new(State::default()), max_retries: 3,
+        LLMClient { router: Router::new(config.clone()), config, tracer, registry, adapters: Mutex::new(HashMap::new()), state: Mutex::new(State::default()), max_retries: 6, // ~45s of backoff in all: a dropped connection or a gateway hiccup is gone by then; 3 gave up after ~10s
             #[cfg(test)] script: Mutex::new(None), #[cfg(test)] requests: Mutex::new(Vec::new()) }
     }
 

@@ -240,6 +240,7 @@ impl Router {
     /// (usable models in order, human-readable reasons others were skipped). Skips are never silent.
     pub fn candidates(&self, registry: &ModelRegistry, role: &str, need_tools: bool, min_context: usize) -> (Vec<String>, Vec<String>) {
         let (mut usable, mut skipped) = (vec![], vec![]);
+        let mut cooling = vec![];
         for (i, mid) in self.chain(role).into_iter().enumerate() {
             let info = registry.get(&mid);
             let explicit = i == 0 && role == "default";
@@ -251,9 +252,19 @@ impl Router {
                 skipped.push(format!("{mid}: context {} < {min_context}", info.context_length));
             } else if registry.is_cooling(&mid) {
                 skipped.push(format!("{mid}: cooling down after recent failure"));
+                cooling.push((mid, skipped.len() - 1));
             } else {
                 usable.push(mid);
             }
+        }
+        if usable.is_empty() && !cooling.is_empty() {
+            // a cooldown steers away from a flaky model while another one can answer. When it is the only choice,
+            // skipping it just fails the request in a blink with "No usable model", and one dropped connection
+            // would take every request of the next minute down with it. Try it: the real error is more useful.
+            for (_, at) in cooling.iter().rev() {
+                skipped.remove(*at);
+            }
+            usable = cooling.into_iter().map(|(m, _)| m).collect();
         }
         (usable, skipped)
     }
