@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>zerd.eth: an agent that pays its own way</title>
+<style>
+  :root { --bg:#f6f5f2; --card:#fff; --ink:#15151a; --mute:#6b6b76; --line:#e4e2dc; --good:#0d7a4f; --bad:#b4281e; --acc:#4b3fd0; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0e0e12; --card:#17171d; --ink:#f0eff5; --mute:#9a9aa8; --line:#2a2a33; --good:#4fd29b; --bad:#ff7a6e; --acc:#a79bff; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif; }
+  main { max-width:960px; margin:0 auto; padding:32px 16px 64px; }
+  h1 { font-size:26px; margin:0 0 4px; letter-spacing:-.02em; }
+  .sub { color:var(--mute); margin:0 0 28px; max-width:62ch; }
+  .nums { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:28px; }
+  .num { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; }
+  .num b { display:block; font-size:24px; letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
+  .num span { color:var(--mute); font-size:12px; text-transform:uppercase; letter-spacing:.06em; }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.08em; color:var(--mute); margin:28px 0 10px; }
+  table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  th, td { text-align:left; padding:10px 14px; border-bottom:1px solid var(--line); font-variant-numeric:tabular-nums; }
+  th { font-size:12px; color:var(--mute); font-weight:600; }
+  tr:last-child td { border-bottom:0; }
+  .good { color:var(--good); } .bad { color:var(--bad); } .mute { color:var(--mute); }
+  .tag { font-size:12px; padding:2px 8px; border-radius:99px; border:1px solid var(--line); }
+  a { color:var(--acc); }
+  .scroll { overflow-x:auto; }
+  footer { margin-top:32px; color:var(--mute); font-size:13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>zerd.eth</h1>
+  <p class="sub">A coding agent with its own Hedera account. Customers pay it in HBAR over x402 for audits and fixes, it pays for its own inference, and every payment below is a real transaction.</p>
+
+  <div class="nums" id="nums"></div>
+
+  <h2>The fleet</h2>
+  <div class="scroll"><table id="fleet"><thead><tr><th>Agent</th><th>Status</th><th>Price</th><th>Jobs</th><th>Revenue</th><th>Cost</th><th>Reserve</th><th>Net</th></tr></thead><tbody></tbody></table></div>
+
+  <h2>The ledger</h2>
+  <div class="scroll"><table id="ledger"><thead><tr><th>Time</th><th>Agent</th><th>What</th><th>HBAR</th><th>Transaction</th></tr></thead><tbody></tbody></table></div>
+
+  <footer id="foot"></footer>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const h = (n) => (n / 1e8).toFixed(n && Math.abs(n) < 1e6 ? 4 : 2);
+const net = (n) => { const s = document.createElement("span"); s.textContent = h(n); s.className = n < 0 ? "bad" : n > 0 ? "good" : "mute"; return s; };
+const cell = (tr, v) => { const td = document.createElement("td"); v instanceof Node ? td.append(v) : (td.textContent = v); tr.append(td); };
+
+// every value goes in with textContent: ledger notes include repo URLs typed by customers
+async function draw() {
+  const s = await (await fetch("/api/state")).json();
+  const t = s.totals;
+  $("nums").replaceChildren(...[["Revenue (HBAR)", h(t.revenue)], ["Spent on inference", h(t.cost)], ["Held in reserve", h(t.reserve)], ["Net profit", h(t.net)], ["Paid jobs", t.jobs]].map(([k, v]) => {
+    const d = document.createElement("div"); d.className = "num";
+    const b = document.createElement("b"); b.textContent = v;
+    const sp = document.createElement("span"); sp.textContent = k;
+    d.append(b, sp); return d;
+  }));
+  const fb = $("fleet").tBodies[0]; fb.replaceChildren();
+  for (const a of s.fleet) {
+    const tr = document.createElement("tr"), b = a.books ?? { jobs: 0, revenue: 0, cost: 0, reserve: 0, net: 0 };
+    const tag = document.createElement("span"); tag.className = "tag"; tag.textContent = a.retired ? "retired" : "working";
+    cell(tr, a.ens); cell(tr, tag); cell(tr, a.price_hbar.toFixed(2) + " HBAR"); cell(tr, b.jobs);
+    cell(tr, h(b.revenue)); cell(tr, h(b.cost)); cell(tr, h(b.reserve)); cell(tr, net(b.net));
+    fb.append(tr);
+  }
+  const lb = $("ledger").tBodies[0]; lb.replaceChildren();
+  for (const e of s.recent) {
+    const tr = document.createElement("tr");
+    cell(tr, new Date(e.t).toLocaleTimeString()); cell(tr, e.agent);
+    cell(tr, e.kind === "revenue" ? "customer paid" : e.kind === "cost" ? "paid for inference" : e.kind);
+    cell(tr, (e.kind === "revenue" ? "+" : e.kind === "cost" || e.kind === "refund" ? "-" : "") + h(e.tinybar));
+    if (e.tx && e.tx !== "dev") { const a = document.createElement("a"); a.textContent = e.tx; a.target = "_blank"; a.rel = "noopener"; a.href = `https://hashscan.io/${s.network.split(":")[1]}/transaction/${encodeURIComponent(e.tx)}`; cell(tr, a); }
+    else cell(tr, e.tx ?? "");
+    lb.append(tr);
+  }
+  $("foot").textContent = `${s.network} · paywall: ${s.paywall} · 1 HBAR = $${s.hbar_usd} · refreshes every 5s`;
+}
+draw(); setInterval(draw, 5000);
+</script>
+</body>
+</html>

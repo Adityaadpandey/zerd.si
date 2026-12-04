@@ -1,0 +1,73 @@
+// The agent as a web service. A customer pays in HBAR over x402, zerd does the work, and every payment in or out
+// lands in the ledger. Everything the dashboard shows is worked out from that ledger.
+import express from "express";
+import { readFileSync } from "node:fs";
+import { books, hbar, price, toRetire, totals, usdToTinybar, runCostUsd } from "./ledger.mjs";
+import { settlementTx } from "./paywall.mjs";
+import { validRepo } from "./jobs.mjs";
+
+/// `paywall` is the x402 middleware (or a pass-through in local dev), `runJob` does the work. Both are injected so
+/// the whole paid flow can be tested without Hedera or a model.
+export function createApp({ fleet, store, runJob, paywall, hbarUsd, network = "hedera:testnet", maxJobs = 2, reserveRate = 0.1 }) {
+  const app = express();
+  app.use(express.json({ limit: "20kb" }));
+  let running = 0;
+
+  const view = () => books(store.entries(), { reserveRate });
+  const priceOf = (name) => price(view()[name], { reserveRate });
+  const agentOf = (name) => fleet.find((a) => a.name === name);
+
+  // Checked BEFORE the paywall, so a customer is never asked to pay for a request that could not run anyway.
+  app.post("/a/:name", (req, res, next) => {
+    const a = agentOf(req.params.name);
+    if (!a) return res.status(404).json({ error: "no such agent" });
+    if (store.isRetired(a.name)) return res.status(410).json({ error: `${a.name} was retired because it was losing money`, retired: true });
+    if (!validRepo(req.body?.repo)) return res.status(400).json({ error: "send {\"repo\": \"https://github.com/<owner>/<repo>\"}" });
+    if (running >= maxJobs) return res.status(503).json({ error: "busy, try again in a minute" });
+    next();
+  });
+
+  app.use((req, res, next) => paywall(req, res, next));
+
+  app.post("/a/:name", async (req, res) => {
+    const a = agentOf(req.params.name);
+    const quoted = priceOf(a.name); // what the customer was quoted a moment ago
+    running += 1;
+    let job;
+    try {
+      job = await runJob({ kind: a.kind, repo: req.body.repo });
+    } finally {
+      running -= 1;
+    }
+    // A failed run is a 5xx, and the paywall only settles a payment when the response is a success:
+    // the customer does not pay for work zerd could not do.
+    if (!job.ok) return res.status(502).json({ error: job.reason });
+
+    res.on("finish", () => {
+      const tx = settlementTx(res.getHeader("payment-response")) ?? (paywall.devMode ? "dev" : null);
+      if (!tx) return; // no settled payment, no revenue
+      store.add({ agent: a.name, kind: "revenue", tinybar: quoted, tx, note: req.body.repo });
+      const usd = runCostUsd(job.receipt);
+      // ponytail: inference is booked at what the run cost, paid for from the fuel account; per-job exact payments need the fuel gateway
+      store.add({ agent: a.name, kind: "cost", tinybar: usdToTinybar(usd, hbarUsd), usd, note: "inference" });
+      for (const name of toRetire(view())) store.retire(name, "net loss over its recent jobs");
+    });
+    res.json({ agent: a.name, ens: a.ens, findings: job.summary, receipt: job.receipt, paid_hbar: hbar(quoted) });
+  });
+
+  app.get("/api/state", (_req, res) => {
+    const all = view();
+    res.json({
+      network,
+      hbar_usd: hbarUsd,
+      paywall: paywall.devMode ? "off (local dev)" : "x402",
+      fleet: fleet.map((a) => ({ ...a, retired: store.isRetired(a.name), price_hbar: hbar(priceOf(a.name)), books: all[a.name] ?? null })),
+      totals: totals(all),
+      recent: store.entries().slice(-40).reverse(),
+    });
+  });
+
+  const page = readFileSync(new URL("./public/index.html", import.meta.url), "utf8");
+  app.get("/", (_req, res) => res.type("html").send(page));
+  return app;
+}
