@@ -143,6 +143,30 @@ fn copy_to_clipboard(text: &str) -> bool {
     false
 }
 
+/// Rounds in a row without a changed file or a new # Progress line before a loop gives up.
+const STALL_ROUNDS: usize = 3;
+
+/// A round did something if a file changed or the loop file grew a new line. e.g. the model re-reading the repo and
+/// answering "still working on it" leaves both alone, which is how a loop can run all day and move nothing.
+fn made_progress(file_before: &str, file_after: &str, changed_files: usize) -> bool {
+    changed_files > 0 || file_after.lines().filter(|l| !l.trim().is_empty()).count() > file_before.lines().filter(|l| !l.trim().is_empty()).count()
+}
+
+fn stalled_prompt(rel: &str, idle: usize) -> String {
+    format!(
+        "The last {idle} round(s) of the loop in {rel} changed nothing. Do not read around again. Pick the first 'Done when' item that is not proven yet, run its command now, read the failure, and make the smallest edit that moves it. \
+         If something outside the repo blocks it (a login, a service, an approval that was refused), write that under # Progress as `BLOCKED: <what>` and take the next item instead."
+    )
+}
+
+fn recheck_prompt(rel: &str) -> String {
+    format!(
+        "You marked {rel} as STATUS: DONE. Before it counts, run every 'Done when' command again right now, in order, and look at each result. \
+         If all pass, add one line under # Progress listing each command and what it printed, and leave the last line `STATUS: DONE`. \
+         If any fails or was never run, change the last line back to `STATUS: IN PROGRESS` and fix it."
+    )
+}
+
 /// One line on why a change ended unverified. "No verification commands found" used to be printed for every case,
 /// including a budget stop and checks that were simply never run.
 fn unverified_why(note: &str) -> &'static str {
@@ -880,7 +904,7 @@ impl Cli {
             "Do not change any code yet. Look around the repo, then write the file {rel} with these sections:\n\
              # Goal\n(the task in one or two sentences, with every detail from it that the work needs)\n\
              # Start\n(what is true right now: what exists, what fails, what you found)\n\
-             # Done when\n(a checklist of results that can be proven by running something, each with the exact command and what it must show)\n\
+             # Done when\n(a checklist of results that can be proven by running something, each with the exact command and what it must show; list every thing the task asks for as its own item, and for anything visual add an item that screenshots the page at desktop and phone width and says what must be visible)\n\
              # Progress\n(empty for now)\n\
              STATUS: IN PROGRESS{see}\n\nTask: {task}"
         );
@@ -899,20 +923,31 @@ impl Cli {
             );
             let mut round = 0;
             let mut failed_in_a_row = 0;
+            let mut idle_rounds = 0; // rounds in a row that changed no file and added nothing to # Progress
+            let mut rechecked = false;
+            let mut next = prompt.clone();
             loop {
                 round += 1;
                 uprintln!("{}", paint(&format!("  loop round {round}  ({rel})"), MUTED));
-                if self.run_turn(&prompt).await {
+                let before = std::fs::read_to_string(&file).unwrap_or_default();
+                if self.run_turn(&next).await {
                     break;
                 }
                 let report = self.last_report.clone().unwrap_or_default();
                 let status = report["status"].as_str().unwrap_or("").to_string();
                 let note = report["status_note"].as_str().unwrap_or("").to_string();
-                let text = std::fs::read_to_string(&file).unwrap_or_default();
-                let last = text.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or("").trim().to_string();
+                let changed = report["changed_files"].as_array().map_or(0, |a| a.len());
+                let after = std::fs::read_to_string(&file).unwrap_or_default();
+                let last = after.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or("").trim().to_string();
                 if last == "STATUS: DONE" && !matches!(status.as_str(), "failed" | "verification_failed") {
-                    stop = "finished: every 'Done when' item is marked proven".into();
-                    break;
+                    if rechecked {
+                        stop = "finished: every 'Done when' item is marked proven".into();
+                        break;
+                    }
+                    // "done" written by the same model that did the work is a claim; one more round has to prove it again
+                    rechecked = true;
+                    next = recheck_prompt(&rel);
+                    continue;
                 }
                 if last.starts_with("STATUS: BLOCKED") {
                     stop = format!("stopped: {}", last.trim_start_matches("STATUS: "));
@@ -930,9 +965,17 @@ impl Cli {
                     stop = format!("stopped after {failed_in_a_row} failed rounds in a row: {note}");
                     break;
                 }
+                if rechecked {
+                    rechecked = false; // the recheck found something open, so the next claim gets checked again
+                }
+                idle_rounds = if made_progress(&before, &after, changed) { 0 } else { idle_rounds + 1 };
+                if idle_rounds >= STALL_ROUNDS {
+                    stop = format!("stalled: {STALL_ROUNDS} rounds in a row changed nothing, see {rel} for what is left");
+                    break;
+                }
+                next = if idle_rounds > 0 { stalled_prompt(&rel, idle_rounds) } else { prompt.clone() };
                 // The loop file is the memory: goal, checklist and every round's progress. Older rounds left in the
-                // history are re-sent on every call of every later round (72% of all prompt tokens in a 31-round
-                // run), and compacting them costs a call and still carries a summary. Start each round clean, as /clear does.
+                // history are re-sent on every call of every later round, so start each round clean, as /clear does.
                 {
                     let a = self.agent();
                     a.session.context_manager.lock().unwrap().clear();
@@ -1855,6 +1898,15 @@ mod tests {
     }
 
     use super::*;
+
+    #[test]
+    fn a_loop_round_counts_only_if_a_file_changed_or_progress_grew() {
+        let plan = "# Progress\n- did a\nSTATUS: IN PROGRESS\n";
+        assert!(!made_progress(plan, plan, 0), "re-reading the repo is not progress");
+        assert!(made_progress(plan, plan, 2), "an edited file is");
+        assert!(made_progress(plan, "# Progress\n- did a\n- did b\nSTATUS: IN PROGRESS\n", 0), "a new progress line is");
+        assert!(stalled_prompt(".zerd/loop/x.md", 2).contains("BLOCKED"));
+    }
 
     #[test]
     fn dropped_screenshots_attach_and_are_not_commands() {
