@@ -16,6 +16,11 @@
 #   ZERD_USER=zerd-agent             # optional: run zerd as this user, it never sees the GitHub token
 #   CAP_MIN=25                       # wall clock per task
 #   API_PORT=7001  WEB_PORT=3000
+#
+# Slack (optional, all three or none; see slack.sh):
+#   SLACK_BOT_TOKEN=xoxb-...  SLACK_CHANNEL=C0123  SLACK_USER=U0123   # your own member id, only your answers count
+#   PUSH_WAIT=900                                                      # seconds to wait for your check mark before a push
+# Plain-words rules from Slack: run rules.sh next to this one (same env file) and set RULES_FILE, see rules.sh.
 
 set -uo pipefail
 
