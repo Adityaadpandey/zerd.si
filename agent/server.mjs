@@ -5,6 +5,8 @@ import { createApp } from "./app.mjs";
 import { openStore } from "./store.mjs";
 import { runJob } from "./jobs.mjs";
 import { buildPaywall } from "./paywall.mjs";
+import { fuelTanks } from "./fuel-client.mjs";
+import { payingFetch } from "./pay.mjs";
 
 const env = process.env;
 const fleet = JSON.parse(readFileSync(env.FLEET ?? new URL("./fleet.json", import.meta.url), "utf8"));
@@ -23,9 +25,15 @@ if (env.PAYWALL === "off") {
   paywall = await buildPaywall({ fleet, priceOf, network, facilitatorUrl: env.FACILITATOR_URL ?? "https://api.testnet.blocky402.com" });
 }
 
+// each sub-agent pays for fuel from its own account (AUDIT_ACCOUNT_ID / AUDIT_KEY, FIX_...), so the books are real
+const fuel = env.FUEL_URL ? fuelTanks({
+  fuelUrl: env.FUEL_URL,
+  payFor: (agent) => payingFetch({ accountId: env[`${agent.toUpperCase()}_ACCOUNT_ID`], key: env[`${agent.toUpperCase()}_KEY`], network, maxHbar: 5 }),
+}) : undefined;
+
 const app = createApp({
-  fleet, store, paywall, hbarUsd, network,
-  runJob: (job) => runJob({ ...job, bin: env.ZERD_BIN ?? "zerd" }),
+  fleet, store, paywall, fuel, hbarUsd, network,
+  runJob: (job) => runJob({ ...job, bin: env.ZERD_BIN ?? "zerd", maxCostUsd: Number(env.MAX_JOB_USD ?? 0.15) }),
 });
 const port = Number(env.PORT ?? 4021);
 const server = app.listen(port, () => console.log(`zerd agent on http://localhost:${port}  (${fleet.map((a) => a.name).join(", ")})`));

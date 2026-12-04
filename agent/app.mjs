@@ -8,7 +8,7 @@ import { validRepo } from "./jobs.mjs";
 
 /// `paywall` is the x402 middleware (or a pass-through in local dev), `runJob` does the work. Both are injected so
 /// the whole paid flow can be tested without Hedera or a model.
-export function createApp({ fleet, store, runJob, paywall, hbarUsd, network = "hedera:testnet", maxJobs = 2, reserveRate = 0.1 }) {
+export function createApp({ fleet, store, runJob, paywall, fuel, hbarUsd, network = "hedera:testnet", maxJobs = 2, reserveRate = 0.1 }) {
   const app = express();
   app.use(express.json({ limit: "20kb" }));
   let running = 0;
@@ -35,21 +35,25 @@ export function createApp({ fleet, store, runJob, paywall, hbarUsd, network = "h
     running += 1;
     let job;
     try {
-      job = await runJob({ kind: a.kind, repo: req.body.repo });
+      // with a fuel gateway the agent buys its own inference first, paying from its own Hedera account
+      const env = fuel ? await fuel.start(a.name) : undefined;
+      job = await runJob({ kind: a.kind, repo: req.body.repo, fuel: env });
+    } catch (e) {
+      job = { ok: false, reason: String(e.message ?? e) };
     } finally {
       running -= 1;
     }
     // A failed run is a 5xx, and the paywall only settles a payment when the response is a success:
     // the customer does not pay for work zerd could not do.
     if (!job.ok) return res.status(502).json({ error: job.reason });
+    const burned = fuel ? await fuel.finish(a.name) : null; // metered by the gateway, not guessed from the receipt
 
     res.on("finish", () => {
       const tx = settlementTx(res.getHeader("payment-response")) ?? (paywall.devMode ? "dev" : null);
       if (!tx) return; // no settled payment, no revenue
       store.add({ agent: a.name, kind: "revenue", tinybar: quoted, tx, note: req.body.repo });
-      const usd = runCostUsd(job.receipt);
-      // ponytail: inference is booked at what the run cost, paid for from the fuel account; per-job exact payments need the fuel gateway
-      store.add({ agent: a.name, kind: "cost", tinybar: usdToTinybar(usd, hbarUsd), usd, note: "inference" });
+      const usd = burned ? burned.usd : runCostUsd(job.receipt);
+      store.add({ agent: a.name, kind: "cost", tinybar: usdToTinybar(usd, hbarUsd), usd, ...(burned?.tx ? { tx: burned.tx } : {}), note: burned ? "inference from the fuel tank" : "inference (estimate)" });
       for (const name of toRetire(view())) store.retire(name, "net loss over its recent jobs");
     });
     res.json({ agent: a.name, ens: a.ens, findings: job.summary, receipt: job.receipt, paid_hbar: hbar(quoted) });
