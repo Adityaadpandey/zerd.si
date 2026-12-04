@@ -1514,6 +1514,34 @@ impl Cli {
                     Err(_) => uprintln!("{}", paint(&format!("Not a number: {args} "), CORAL)),
                 }
             }
+            "/add-dir" => {
+                // `/add-dir ~/Devlopment/tunyt` lets zerd read and edit that folder too, without restarting it
+                let arg = args.trim();
+                if arg.is_empty() {
+                    uprintln!("  Workspace: {}", cfg.cwd.display());
+                    for d in &cfg.allowed_dirs {
+                        uprintln!("  Also allowed: {d}");
+                    }
+                } else {
+                    let path = match arg.strip_prefix("~/") {
+                        Some(rest) => dirs::home_dir().map(|h| h.join(rest)).unwrap_or_else(|| PathBuf::from(arg)),
+                        None => PathBuf::from(arg),
+                    };
+                    let path = if path.is_absolute() { path } else { cfg.cwd.join(path) };
+                    match std::fs::canonicalize(&path) {
+                        Ok(p) if p.is_dir() => {
+                            let p = p.to_string_lossy().to_string();
+                            self.config.update(|c| {
+                                if !c.allowed_dirs.contains(&p) {
+                                    c.allowed_dirs.push(p.clone());
+                                }
+                            });
+                            uprintln!("{}", paint(&format!("Added {p} to the workspace "), MINT));
+                        }
+                        _ => uprintln!("{}", paint(&format!("Not a directory: {arg} "), CORAL)),
+                    }
+                }
+            }
             "/connect" => self.connect(&args.to_lowercase()).await,
             "/approval" => {
                 if args.is_empty() {

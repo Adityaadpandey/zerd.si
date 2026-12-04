@@ -329,3 +329,17 @@ async fn editing_an_unread_file_returns_its_text_and_the_retry_works() {
     assert!(r.success && r.output.contains("one"), "{r:?}");
     a.close().await;
 }
+
+// a folder added mid-session with /add-dir is readable on the very next call, and the refusal names the command
+#[cfg(unix)]
+#[test]
+fn an_added_dir_is_reachable_and_the_refusal_says_how_to_add_it() {
+    let e = fake_home();
+    let other = tempfile::tempdir().unwrap();
+    let file = other.path().join("page.tsx").to_string_lossy().to_string();
+    let mut c = cfg(&e.ws);
+    let why = violation("read_file", &json!({"path": file}), &c).expect("outside the workspace at first");
+    assert!(why.contains("/add-dir"), "{why}");
+    c.allowed_dirs.push(std::fs::canonicalize(other.path()).unwrap().to_string_lossy().to_string());
+    assert!(violation("read_file", &json!({"path": file}), &c).is_none());
+}

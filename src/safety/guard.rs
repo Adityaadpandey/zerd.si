@@ -69,7 +69,7 @@ pub fn violation(tool_name: &str, params: &Value, config: &Config) -> Option<Str
             let Some(v) = v.as_str() else { continue };
             if !ws.contains(v, None) && !(READ_TOOLS.contains(&tool_name) && in_skill_dir(v, config)) {
                 return Some(format!(
-                    "path '{v}' is outside the workspace ({}). Work inside the workspace, or ask the user to add the directory with --add-dir",
+                    "path '{v}' is outside the workspace ({}). Work inside the workspace, or tell the user to run `/add-dir <folder>` (or start zerd with --add-dir) if this folder is part of the job",
                     ws.root.display()
                 ));
             }

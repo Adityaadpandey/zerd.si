@@ -23,6 +23,7 @@ pub const COMMANDS: &[(&str, &str)] = &[
     ("/prompt", "this project's .zerd/prompt.yaml: /prompt shows it, /prompt confirm on|off switches the per-task confirmation"),
     ("/agents", "list sub-agents and running background ones; /agents stop ID stops one"),
     ("/permissions", "list or edit allow / deny / ask rules, e.g. /permissions deny Read(.env*)"),
+    ("/add-dir", "let zerd work in another folder too: /add-dir ~/Devlopment/other-repo; no argument lists the allowed folders"),
     ("/budget", "tool-call ceiling: /budget shows it, /budget 300 raises it, /budget 0 removes it"),
     ("/effort", "how hard the model thinks: low, medium, high or auto (Codex models)"),
     ("/plan", "toggle plan mode: read-only, zerd investigates and presents a plan before touching anything"),
