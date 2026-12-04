@@ -4,6 +4,7 @@ import { latestRelease } from "@/lib/latest";
 import Logo from "./logo";
 import { AUTHOR } from "@/lib/author";
 import Nav from "./nav";
+import Spotlight from "./spotlight";
 import "./landing.css";
 
 // The landing page has its own nav and footer.
@@ -12,6 +13,7 @@ export default async function HomeLayout({ children }: { children: React.ReactNo
   const rel = await latestRelease();
   return (
     <div className="lp">
+      <Spotlight />
       <Nav repo={REPO} />
       {children}
       <footer className="foot-lp">
@@ -27,17 +29,20 @@ export default async function HomeLayout({ children }: { children: React.ReactNo
             </div>
             <Logo />
             <nav className="foot-right" aria-label="Footer">
-              <Link href="/docs/models">Models</Link>
+              {/* Prefetching the docs routes pulls in their CSS, which this page never uses and the
+                  browser then warns about. The links still work; they just fetch when you click. */}
+              <Link href="/docs/models" prefetch={false}>Models</Link>
               <a href={`https://github.com/${REPO}/releases`}>Releases</a>
-              <Link href="/docs/license">License</Link>
+              <Link href="/docs/license" prefetch={false}>License</Link>
               <a href="/llms.txt">llms.txt</a>
-              <Link href="/how-it-works">How it works</Link>
-              <Link href="/docs/verification">Why zerd</Link>
-              <Link href="/docs/compare">Compare</Link>
-              <Link href="/docs/about">About</Link>
+              <Link href="/how-it-works" prefetch={false}>How it works</Link>
+              <Link href="/docs/verification" prefetch={false}>Why zerd</Link>
+              <Link href="/docs/compare" prefetch={false}>Compare</Link>
+              <Link href="/docs/about" prefetch={false}>About</Link>
             </nav>
           </div>
         </div>
+        <div className="foot-word" aria-hidden="true"><span>zerd</span></div>
       </footer>
     </div>
   );

@@ -7,3 +7,7 @@
 - Commit the changes in separate, logical parts.
 - Ensure the terminal AI coding agent section has sufficient top margin.
 - In a `/loop` round, read the `.zerd/loop/` file, do the next part without changing unrelated code, record what was done and what is left under `# Progress`, and set `STATUS: DONE` only after running every "Done when" command.
+- Restore the earlier blue “scroll story” design; reduce text and avoid replacing it with the current oversized, broken layout.
+- Refine the scroll choreography into a smooth, intentional flow; prioritize pacing, seamless frame transitions, and responsive behavior over restoring the original files unchanged.
+- Rework the overall UI into a polished, cohesive design with consistent spacing, typography, colors, and responsive behavior—not just isolated styling fixes.
+- Diagnose scrolling in the actual browser across desktop and mobile; do not claim it is fixed until native wheel, trackpad, touch, and keyboard scrolling all work end-to-end.

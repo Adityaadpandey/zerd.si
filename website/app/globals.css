@@ -11,7 +11,11 @@
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; scrollbar-width: none; }
+/* The scrolling element is <html>, so this is the page's scroll behaviour everywhere.
+   It is "auto" on purpose. The landing page is a long scroll film: with "smooth" the wheel
+   feels laggy and detaches from the film. Pages that want an eased scroll ask for it by
+   name (scrollIntoView({ behavior: "smooth" })). */
+html { scroll-behavior: auto; scrollbar-width: none; }
 html::-webkit-scrollbar { display: none; }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
 a { color: inherit; }

@@ -27,6 +27,11 @@
 /* the site base (globals.css) reads these names */
 html, html.dark { --paper: #000; --paper2: #05070b; --ink: #f4f6fb; --ink2: #9aa2b3; --ink3: #9aa2b3; --rule: rgba(255, 255, 255, 0.13); --cobalt: #7da2ff; }
 
+/* The docs have anchor links and a table of contents, so an eased scroll helps here.
+   The landing page's scroll film opts out of this, because smooth scrolling makes the
+   wheel feel laggy and detaches it from the film. */
+html { scroll-behavior: smooth; }
+
 body { font-family: var(--font-sans), system-ui, sans-serif; font-size: 16px; background: #000; }
 ::selection { background: #2f6bff; color: #fff; }
 code, pre, kbd { font-family: var(--font-mono), ui-monospace, Menlo, monospace; }

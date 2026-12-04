@@ -125,7 +125,7 @@ await goto(`${BASE}/`);
 // 1. the promise and the receipt must be in the first screen, with no scrolling.
 console.log("FIRST_VIEWPORT", JSON.stringify(await evaluate(`(() => {
   const out = {};
-  for (const s of ["h1", ".hero-claims", ".hero-copy .cmd", ".hero .receipt", ".hero .lede"]) {
+  for (const s of ["h1", ".hexword-text", ".hero-beat .tag", ".hero-install .cmd", ".hero-install .hero-links"]) {
     const el = document.querySelector(s);
     if (!el) { out[s] = "MISSING"; continue; }
     const r = el.getBoundingClientRect();
@@ -134,6 +134,52 @@ console.log("FIRST_VIEWPORT", JSON.stringify(await evaluate(`(() => {
   out.scrollY = window.scrollY;
   out.viewport = window.innerWidth + "x" + window.innerHeight;
   return out;
+})()`), null, 1));
+
+// 1b. the scroll story: one statement per screen, in order, and the wheel is not hijacked.
+// The film used to swallow the wheel and jump statement to statement, which read as broken.
+console.log("SCROLL_STORY", JSON.stringify(await evaluate(`(async () => {
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const film = document.querySelector(".film");
+  if (!film) return { error: "no .film" };
+  const span = film.offsetHeight - window.innerHeight;
+  const topY = film.getBoundingClientRect().top + window.scrollY;
+  const seen = [];
+  for (let i = 0; i < 10; i++) {
+    window.scrollTo(0, Math.round(topY + ((i + 0.5) / 10) * span));
+    await sleep(260);
+    const beats = [...document.querySelectorAll(".beat")].filter(b => getComputedStyle(b).visibility !== "hidden");
+    seen.push({ i, count: beats.length, first: (beats[0]?.innerText || "").split("\\n").filter(Boolean)[0]?.slice(0, 48) || "" });
+  }
+  window.scrollTo(0, 0);
+  await sleep(400);
+  // a wheel event must not be cancelled by the page: the browser keeps scrolling itself.
+  // A synthetic WheelEvent has no default action in Chrome, so the scroll itself is checked
+  // with scrollBy, which is what a real wheel notch ends up doing.
+  const ev = new WheelEvent("wheel", { deltaY: 100, cancelable: true, bubbles: true });
+  window.dispatchEvent(ev);
+  const hijacked = ev.defaultPrevented;
+  await sleep(200);
+  const before = window.scrollY;
+  window.scrollBy(0, 300);
+  await sleep(300);
+  const moved = window.scrollY > before;
+  // and the page must stay exactly where the visitor left it, not snap onto a statement
+  window.scrollTo(0, 5123);
+  await sleep(700);
+  const rest = Math.round(window.scrollY);
+  await sleep(600);
+  const drift = Math.round(window.scrollY) - rest;
+  window.scrollTo(0, 0);
+  return {
+    statements: seen,
+    onePerScreen: seen.every(s => s.count === 1),
+    wheelHijacked: hijacked,
+    wheelScrollsPage: moved,
+    scrollBehavior: getComputedStyle(document.documentElement).scrollBehavior,
+    staysWhereYouStop: drift === 0,
+    drift,
+  };
 })()`), null, 1));
 
 // 2. no horizontal overflow at any width
@@ -152,7 +198,8 @@ for (const w of [390, 768, 1024, 1440]) {
 }
 await cdp.send("Emulation.clearDeviceMetricsOverride");
 
-// 3. the film is gone: no canvas, no /scrub/ request
+// 3. the film is the page's own design: one canvas for the scroll film, one for the wordmark.
+// The old hero-first build had no canvas at all; the scroll story has exactly these two.
 await goto(`${BASE}/`);
 await evaluate("window.scrollTo(0, document.body.scrollHeight)");
 await sleep(1500);
@@ -189,7 +236,7 @@ await rmCdp.send("Emulation.setDeviceMetricsOverride", {
 await rmCdp.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
 await goto(`${BASE}/`, rmCdp);
 console.log("REDUCED_MOTION", JSON.stringify(await evaluate(`(() => {
-  const order = [".hero", ".receipt-sec", ".recording-sec", ".teaser-sec", ".install-sec", ".faq-sec"];
+  const order = [".film", ".after", ".foot-lp"];
   const res = {};
   for (const s of order) {
     const el = document.querySelector(s);
@@ -200,6 +247,7 @@ console.log("REDUCED_MOTION", JSON.stringify(await evaluate(`(() => {
   res.bodyHeight = document.body.scrollHeight;
   res.hiddenElements = [...document.querySelectorAll("main *")].filter(e => getComputedStyle(e).visibility === "hidden" && e.getBoundingClientRect().height > 0).length;
   res.canvas = document.querySelectorAll("canvas").length;
+  res.beatsVisible = [...document.querySelectorAll(".beat")].filter(e => getComputedStyle(e).visibility !== "hidden").length;
   return res;
 })()`, rmCdp), null, 1));
 
@@ -213,8 +261,7 @@ await goto(`${BASE}/`);
 await shot("/tmp/shot-hero.png");
 await evaluate("document.querySelector('.receipt-sec').scrollIntoView()");
 await sleep(500);
-await shot("/tmp/shot-receipt.png");
-await cdp.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+await shot("/tmp/shot-receipt.png");await cdp.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
 await goto(`${BASE}/`);
 await shot("/tmp/shot-mobile.png");
 console.log("SCREENSHOTS", ["/tmp/shot-hero.png", "/tmp/shot-receipt.png", "/tmp/shot-mobile.png"].join(" "));
