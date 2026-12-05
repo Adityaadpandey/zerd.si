@@ -1,0 +1,68 @@
+---
+title: "Antigravity models"
+description: "Use Google Antigravity models in zerd through the official agy CLI, with no token handling and no extra ban risk."
+---
+
+If you have an Antigravity account, zerd can use its models. It does this by running Google's own `agy` command, the same way Paradev does. zerd never touches your Google login.
+
+## Setup
+
+1. Install the Antigravity CLI so `agy` is on your `PATH`. Paradev installs one at `~/.paradev/bin/agy`, and that works too.
+2. Run `agy` once in a terminal and sign in. It keeps the login in your system keychain.
+3. Pick a model:
+
+```bash
+agy models                                  # what your account can use
+zerd -m agy/gemini-4-hydrogen-high "fix the failing test"
+```
+
+The `agy/` prefix routes the request to the CLI. The rest is the model id from `agy models`. The models also show up in `/models`, and you can use them in a routing chain:
+
+```toml
+[routing]
+strong = ["agy/gemini-4-hydrogen-high", "anthropic:claude-opus-5-5"]
+```
+
+If Antigravity runs out of credits, zerd treats it like any other quota failure. It tells you and moves on to the next model in the chain.
+
+## Why this does not get you banned
+
+Accounts get flagged when a tool pulls the OAuth token out of the keychain and sends its own requests with it. Google sees a client it does not know, with token use that does not look like the app.
+
+zerd does not do that. It starts `agy` as a child process and talks to it over stdin and stdout. The requests Google sees come from Google's own binary, with its own headers and its own login.
+
+Because of that, you should keep three rules:
+
+- **Never copy the token out of the keychain** into zerd, an env var, a proxy or a script. That turns this setup back into the risky kind.
+- **Use your own account on your own machine.** Do not share one login between several people or run a hosted service on top of it.
+- **Do not hammer it.** Normal interactive use is fine. A loop firing hundreds of calls an hour is the kind of pattern that gets looked at.
+
+To be straight about it: this is a lot safer than replaying tokens, but Google sets the rules for Antigravity, and we cannot promise how they will enforce them. If the account matters to you, read their terms.
+
+## What to expect
+
+`agy` is a whole agent, not a bare model, so zerd boxes it in to make it act like a chat model:
+
+| What zerd does | Why |
+|---|---|
+| Runs `agy` in an empty temp folder | It cannot see or change your project on its own |
+| Never passes `--dangerously-skip-permissions` | Any tool agy reaches for is refused in print mode |
+| Tells it to reply with text only | zerd's own tools do the work, so edits and checks go through zerd's safety rules |
+| Asks for zerd's tools as `<tool_call>` blocks and runs them itself | agy has no way to take another program's tool list |
+
+A turn works like this. zerd sends the whole conversation, agy answers, and zerd reads any tool calls out of the answer and runs them. Then it sends the results back for the next turn.
+
+Some limits come with that:
+
+- The answer arrives all at once, not word by word, because the CLI hands back the finished reply.
+- Tool calling depends on the model following the `<tool_call>` format. If it slips and writes broken JSON, you will see the raw text instead of a tool run, and you can ask it to try again.
+- Each turn starts a fresh `agy` process, which adds some startup time to every turn.
+
+## Troubleshooting
+
+| You see | Do this |
+|---|---|
+| `Can't start agy` | Install the CLI, or set `AGY_BIN=/path/to/agy` |
+| `... Run agy once in a terminal to sign in` | Run `agy`, sign in, and try again |
+| `Your AI credits balance is too low` | Check `agy usage`. The weekly limit resets on the date it shows |
+| No `agy/` models in `/models` | `agy models` printed nothing, so check that you are signed in |
