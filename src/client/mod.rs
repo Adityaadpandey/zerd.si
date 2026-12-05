@@ -1,5 +1,6 @@
 //! Model access: wire formats, routing, retries and fallbacks.
 pub mod adapters;
+pub mod agy;
 pub mod codex_auth;
 pub mod errors;
 pub mod llm_client;
