@@ -3,6 +3,7 @@ import { spawn } from "node:child_process";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fetchIssue, fixTask, slugOf } from "./github.mjs";
 
 /// Only plain public GitHub repos. The URL comes from a stranger, so nothing else (no ssh, no file paths, no
 /// other hosts, no credentials in the URL) ever reaches `git clone`.
@@ -18,9 +19,14 @@ const TASKS = {
 };
 export const kinds = Object.keys(TASKS);
 
+/// zerd runs the customer's code, so it gets a minimal environment: never our Hedera keys or GitHub token.
+/// Example: HEDERA_KEY and GH_TOKEN in this process -> neither reaches zerd; PATH, HOME and the fuel tank do.
+const PASS = ["PATH", "HOME", "USER", "LANG", "TMPDIR", "SHELL", "TERM"];
+export const cleanEnv = (extra = {}) => ({ ...Object.fromEntries(PASS.filter((k) => process.env[k] != null).map((k) => [k, process.env[k]])), ...extra });
+
 function run(cmd, args, { cwd, env, timeoutMs }) {
   return new Promise((resolve) => {
-    const p = spawn(cmd, args, { cwd, env: { ...process.env, ...env }, stdio: ["ignore", "pipe", "pipe"] });
+    const p = spawn(cmd, args, { cwd, env: cleanEnv(env), stdio: ["ignore", "pipe", "pipe"] });
     let out = "";
     p.stdout.on("data", (d) => (out += d));
     p.stderr.on("data", (d) => (out += d));
@@ -32,7 +38,7 @@ function run(cmd, args, { cwd, env, timeoutMs }) {
 
 /// Clone, run zerd headless, read the receipt, clean up. Never throws: a failed job returns {ok: false, reason}.
 /// `fuel` is env for zerd (the key it buys inference with), so the agent's own spending is what powers the run.
-export async function runJob({ kind, repo, bin = "zerd", fuel = {}, maxMinutes = 8, maxCostUsd = 1 }) {
+export async function runJob({ kind, repo, issue: issueNo, publish, bin = "zerd", fuel = {}, maxMinutes = 8, maxCostUsd = 1 }) {
   if (!TASKS[kind]) return { ok: false, reason: `unknown job kind ${kind}` };
   if (!validRepo(repo)) return { ok: false, reason: "only public https://github.com/<owner>/<repo> repos are accepted" };
   const dir = await mkdtemp(join(tmpdir(), "zerd-job-"));
@@ -41,16 +47,28 @@ export async function runJob({ kind, repo, bin = "zerd", fuel = {}, maxMinutes =
     // shallow clone, no git hooks from the repo, never prompt for credentials
     const clone = await run("git", ["-c", "core.hooksPath=/dev/null", "clone", "--depth", "1", "--no-tags", repo, work], { cwd: dir, env: { GIT_TERMINAL_PROMPT: "0" }, timeoutMs: 120_000 });
     if (clone.code !== 0) return { ok: false, reason: "could not clone that repo (private, missing or too slow)" };
+    // a fix can be aimed at one GitHub issue: fetched here by number, so the customer cannot hand us forged text
+    let issue = null;
+    if (issueNo != null) {
+      issue = await fetchIssue(slugOf(repo), issueNo);
+      if (!issue) return { ok: false, reason: `issue #${issueNo} was not found in that repo` };
+    }
     const task = join(dir, "task.json");
     const receiptPath = join(dir, "receipt.json");
-    await writeFile(task, JSON.stringify({ id: `${kind}-${Date.now()}`, issue: TASKS[kind], max_minutes: maxMinutes, max_cost_usd: maxCostUsd, review: kind === "fix" }));
+    await writeFile(task, JSON.stringify({ id: `${kind}-${Date.now()}`, issue: issue ? fixTask(issue) : TASKS[kind], max_minutes: maxMinutes, max_cost_usd: maxCostUsd, review: kind === "fix" }));
     await run(bin, ["run", "--headless", "--task", task, "--receipt", receiptPath, "-c", work], { cwd: work, env: fuel, timeoutMs: (maxMinutes + 2) * 60_000 });
     const text = await readFile(receiptPath, "utf8").catch(() => null);
     if (!text) return { ok: false, reason: "zerd produced no receipt" };
     const receipt = JSON.parse(text);
     // a run that failed outright (no model, no key, crashed) is not a product: the customer is not charged for it
     if (receipt.status === "failed") return { ok: false, reason: receipt.status_note || "the run failed", receipt };
-    return { ok: true, summary: receipt.agent_summary ?? "", receipt, receiptText: text };
+    // a fix for an issue becomes a pull request carrying the receipt and the reviewer's findings
+    let pr_url = null, pr_error = null;
+    if (issue && publish && receipt.changed_files_count > 0) {
+      const r = await publish({ dir: work, issue, receipt, slug: slugOf(repo) });
+      pr_url = r.pr_url ?? null; pr_error = r.error ?? null;
+    }
+    return { ok: true, summary: receipt.agent_summary ?? "", receipt, receiptText: text, pr_url, pr_error };
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
