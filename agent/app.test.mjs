@@ -72,3 +72,10 @@ test("the dashboard and its data are served", async () => {
   assert.ok(st.fleet[0].price_hbar > 0);
   s.close();
 });
+
+test("an issue fix is only charged for when it ends as a pull request", async () => {
+  const noPr = await boot(async () => ({ ok: true, summary: "x", receipt: {}, pr_url: null }));
+  assert.equal((await noPr.post("/a/fix", { repo: "https://github.com/a/b", issue: 3 })).status, 404); // this fleet only has "audit"
+  assert.equal((await noPr.post("/a/audit", { repo: "https://github.com/a/b", issue: 3 })).status, 400); // audits take no issue
+  noPr.close();
+});

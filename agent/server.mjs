@@ -7,6 +7,7 @@ import { runJob } from "./jobs.mjs";
 import { buildPaywall } from "./paywall.mjs";
 import { fuelTanks } from "./fuel-client.mjs";
 import { payingFetch } from "./pay.mjs";
+import { makePublisher } from "./github.mjs";
 
 const env = process.env;
 const fleet = JSON.parse(readFileSync(env.FLEET ?? new URL("./fleet.json", import.meta.url), "utf8"));
@@ -31,9 +32,12 @@ const fuel = env.FUEL_URL ? fuelTanks({
   payFor: (agent) => payingFetch({ accountId: env[`${agent.toUpperCase()}_ACCOUNT_ID`], key: env[`${agent.toUpperCase()}_KEY`], network, maxHbar: 5 }),
 }) : undefined;
 
+// pull requests are opened only in the repos listed here, with this token (a fine-grained token limited to them)
+const publish = env.GH_TOKEN && env.PUSH_REPOS ? makePublisher({ token: env.GH_TOKEN, allow: env.PUSH_REPOS.split(",").map((x) => x.trim()) }) : undefined;
+
 const app = createApp({
   fleet, store, paywall, fuel, hbarUsd, network,
-  runJob: (job) => runJob({ ...job, bin: env.ZERD_BIN ?? "zerd", maxCostUsd: Number(env.MAX_JOB_USD ?? 0.15) }),
+  runJob: (job) => runJob({ ...job, publish, bin: env.ZERD_BIN ?? "zerd", maxCostUsd: Number(env.MAX_JOB_USD ?? 0.15) }),
 });
 const port = Number(env.PORT ?? 4021);
 const server = app.listen(port, () => console.log(`zerd agent on http://localhost:${port}  (${fleet.map((a) => a.name).join(", ")})`));

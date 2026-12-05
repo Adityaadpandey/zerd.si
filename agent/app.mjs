@@ -23,6 +23,8 @@ export function createApp({ fleet, store, runJob, paywall, fuel, hbarUsd, networ
     if (!a) return res.status(404).json({ error: "no such agent" });
     if (store.isRetired(a.name)) return res.status(410).json({ error: `${a.name} was retired because it was losing money`, retired: true });
     if (!validRepo(req.body?.repo)) return res.status(400).json({ error: "send {\"repo\": \"https://github.com/<owner>/<repo>\"}" });
+    const n = req.body.issue;
+    if (n != null && !(a.kind === "fix" && Number.isInteger(n) && n > 0)) return res.status(400).json({ error: "\"issue\" is a GitHub issue number, and only the fix agent takes one" });
     if (running >= maxJobs) return res.status(503).json({ error: "busy, try again in a minute" });
     next();
   });
@@ -37,7 +39,7 @@ export function createApp({ fleet, store, runJob, paywall, fuel, hbarUsd, networ
     try {
       // with a fuel gateway the agent buys its own inference first, paying from its own Hedera account
       const env = fuel ? await fuel.start(a.name) : undefined;
-      job = await runJob({ kind: a.kind, repo: req.body.repo, fuel: env });
+      job = await runJob({ kind: a.kind, repo: req.body.repo, issue: req.body.issue, fuel: env });
     } catch (e) {
       job = { ok: false, reason: String(e.message ?? e) };
     } finally {
@@ -46,6 +48,8 @@ export function createApp({ fleet, store, runJob, paywall, fuel, hbarUsd, networ
     // A failed run is a 5xx, and the paywall only settles a payment when the response is a success:
     // the customer does not pay for work zerd could not do.
     if (!job.ok) return res.status(502).json({ error: job.reason });
+    // an issue fix is only worth paying for if it ended as a pull request
+    if (req.body.issue != null && !job.pr_url) return res.status(502).json({ error: job.pr_error ?? "zerd made no change that fixes the issue" });
     const burned = fuel ? await fuel.finish(a.name) : null; // metered by the gateway, not guessed from the receipt
 
     res.on("finish", () => {
@@ -56,7 +60,7 @@ export function createApp({ fleet, store, runJob, paywall, fuel, hbarUsd, networ
       store.add({ agent: a.name, kind: "cost", tinybar: usdToTinybar(usd, hbarUsd), usd, ...(burned?.tx ? { tx: burned.tx } : {}), note: burned ? "inference from the fuel tank" : "inference (estimate)" });
       for (const name of toRetire(view())) store.retire(name, "net loss over its recent jobs");
     });
-    res.json({ agent: a.name, ens: a.ens, findings: job.summary, receipt: job.receipt, paid_hbar: hbar(quoted) });
+    res.json({ agent: a.name, ens: a.ens, findings: job.summary, receipt: job.receipt, pr_url: job.pr_url, pr_error: job.pr_error, paid_hbar: hbar(quoted) });
   });
 
   app.get("/api/state", (_req, res) => {
