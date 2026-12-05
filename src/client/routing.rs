@@ -37,6 +37,10 @@ fn guess(id: &str, ctx: usize) -> ModelInfo {
         // your ChatGPT login, not in the gateway catalog
         return ModelInfo { id: id.into(), context_length: 272_000, endpoints: vec!["/responses".into()], callable: None, tools_ok: None };
     }
+    if id.starts_with("agy/") {
+        // your Antigravity login through the agy CLI; the window is Gemini's
+        return ModelInfo { id: id.into(), context_length: 1_000_000, endpoints: vec!["/chat/completions".into()], callable: None, tools_ok: None };
+    }
     let eps = if id.starts_with("claude-") { "/messages" } else { "/chat/completions" };
     ModelInfo { id: id.into(), context_length: ctx, endpoints: vec![eps.into()], callable: None, tools_ok: None }
 }
@@ -105,6 +109,7 @@ impl ModelRegistry {
             });
         }
         self.add_codex_models();
+        self.add_agy_models();
         self.add_provider_models();
         self.apply_probe();
     }
@@ -143,6 +148,15 @@ impl ModelRegistry {
         }
     }
 
+    /// Antigravity models, from `agy models` (tab-separated id and name). Skipped quietly when agy isn't installed.
+    fn add_agy_models(&self) {
+        let bin = std::env::var("AGY_BIN").unwrap_or_else(|_| "agy".into());
+        let Ok(out) = std::process::Command::new(bin).arg("models").stdin(std::process::Stdio::null()).stderr(std::process::Stdio::null()).output() else { return };
+        for id in String::from_utf8_lossy(&out.stdout).lines().filter_map(|l| l.split('\t').next()).filter(|id| !id.contains(' ') && !id.is_empty() && !id.ends_with("...")) {
+            self.put(guess(&format!("agy/{id}"), 0));
+        }
+    }
+
     fn apply_probe(&self) {
         let Some(rows) = std::fs::read_to_string(self.data_dir.join("model_probe.json")).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()) else { return };
         let mut m = self.models.lock().unwrap();
@@ -163,7 +177,7 @@ impl ModelRegistry {
     pub fn validate(&self, id: &str) -> (bool, Vec<String>) {
         let m = self.models.lock().unwrap();
         let cfg = self.config.get();
-        if m.is_empty() || m.contains_key(id) || id.starts_with("codex/") || split(&cfg, id).is_some() {
+        if m.is_empty() || m.contains_key(id) || id.starts_with("codex/") || id.starts_with("agy/") || split(&cfg, id).is_some() {
             return (true, vec![]);
         }
         let ids: Vec<String> = self.order.lock().unwrap().clone();

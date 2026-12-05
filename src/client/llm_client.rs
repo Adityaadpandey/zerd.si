@@ -35,7 +35,7 @@ pub fn sampling(model: &str, configured: Option<f64>) -> (Option<f64>, Option<f6
 /// The Command Code gateway ignores all of these (probed 2026-10-22), so nothing is sent there.
 pub fn thinking_body(provider: &str, model: &str, effort: Option<&str>) -> Value {
     let Some(effort) = effort.filter(|e| !e.is_empty()) else { return json!({}) };
-    if provider == "gateway" || provider == "codex" {
+    if provider == "gateway" || provider == "codex" || provider == "agy" {
         return json!({});
     }
     let on = effort != "low";
@@ -149,6 +149,7 @@ impl LLMClient {
         match split(&cfg, model) {
             Some((p, _)) => p.name,
             None if model.starts_with("codex/") => "codex".into(),
+            None if model.starts_with(super::agy::PREFIX) => "agy".into(),
             None => "gateway".into(),
         }
     }
@@ -284,7 +285,11 @@ impl LLMClient {
                     return;
                 }
             }
-            let adapter: Arc<dyn Adapter> = match &direct { Some((p, _)) => this.direct_adapter(p), None => this.gateway_adapter(info.endpoint()) };
+            let adapter: Arc<dyn Adapter> = match &direct {
+                Some((p, _)) => this.direct_adapter(p),
+                None if model.starts_with(super::agy::PREFIX) => Arc::new(super::agy::AgyAdapter::new()),
+                None => this.gateway_adapter(info.endpoint()),
+            };
             let wire_model = direct.as_ref().map(|d| d.1.clone()).unwrap_or_else(|| model.clone());
             let (mut temperature, mut top_p) = if this.state.lock().unwrap().no_temperature.contains(&model) { (None, None) } else { sampling(&model, cfg.model.temperature) };
             // summaries never need deep thinking; everything else follows the request (an explicit config value wins)

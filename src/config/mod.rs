@@ -545,7 +545,7 @@ impl Config {
                 Some(format!("No key for {}. Set {}, or run /connect {}", p.name, p.api_key_env.clone().unwrap_or_default(), p.name))
             };
         }
-        if model_id.starts_with("codex/") || self.api_key().is_some() {
+        if model_id.starts_with("codex/") || model_id.starts_with("agy/") || self.api_key().is_some() {
             return None;
         }
         Some("No API key found. Set API_KEY for the gateway, or run /connect to use a provider directly (e.g. openai, anthropic, groq, ollama)".into())
