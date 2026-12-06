@@ -16,6 +16,15 @@ if (!url || !repo || !HEDERA_ACCOUNT_ID || !HEDERA_KEY) {
 const pay = payingFetch({ accountId: HEDERA_ACCOUNT_ID, key: HEDERA_KEY, network: HEDERA_NETWORK, maxHbar: Number(MAX_HBAR) });
 
 const res = await pay(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ repo }) });
-const body = await res.json().catch(() => ({}));
-if (!res.ok) { console.error(`${res.status}: ${body.error ?? "request failed"}`); process.exit(1); }
-console.log(`paid ${body.paid_hbar} HBAR to ${body.ens}\n\n${body.findings || "(no findings text)"}\n\nreceipt outcome: ${body.receipt?.outcome}`);
+const accepted = await res.json().catch(() => ({}));
+if (!res.ok) { console.error(`${res.status}: ${accepted.error ?? "request failed"}`); process.exit(1); }
+console.log(`paid ${accepted.price_hbar} HBAR to ${accepted.ens}; job ${accepted.job_id} started`);
+// the job runs in the background; follow it until it ends
+const base = new URL(url).origin;
+for (;;) {
+  await new Promise((r) => setTimeout(r, 5000));
+  const s = await fetch(base + accepted.status_url).then((r) => r.json()).catch(() => null);
+  if (!s || s.status === "running") continue;
+  console.log(s.status === "done" ? `\n${s.findings || "(no findings text)"}\n\nreceipt outcome: ${s.receipt?.outcome}${s.pr_url ? `\npull request: ${s.pr_url}` : ""}` : `\nthe job failed: ${s.error}\nrefunded: ${s.refund_tx ?? "no"}`);
+  process.exit(s.status === "done" ? 0 : 1);
+}

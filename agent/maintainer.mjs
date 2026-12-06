@@ -18,7 +18,10 @@ export async function tick({ slug, label, seen, save, list, hire, say, network =
     if (r.ok) {
       const tx = r.tx ? ` Paid ${r.paid_hbar} HBAR on Hedera: https://hashscan.io/${network}/transaction/${encodeURIComponent(r.tx)}.` : "";
       await say(issue.number, `Fixed by an agent that was hired and paid for this.${tx}\n\nPull request: ${r.pr_url}`);
-    } else await say(issue.number, `The agent could not fix this and I was not charged: ${r.error}`);
+    } else {
+      const back = r.refund_tx ? ` The ${r.paid_hbar} HBAR I paid was refunded: https://hashscan.io/${network}/transaction/${encodeURIComponent(r.refund_tx)}.` : "";
+      await say(issue.number, `The agent could not fix this: ${r.error}.${back}`);
+    }
   }
 }
 
@@ -35,9 +38,19 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     list: () => labelled(slug, LABEL, GH_TOKEN),
     say: (n, body) => comment(slug, n, body, GH_TOKEN).catch(() => {}),
     hire: async (n) => {
-      const res = await pay(FIX_URL, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ repo, issue: n }) }).catch((e) => ({ ok: false, status: 0, json: async () => ({ error: String(e.message) }) }));
+      // paying returns a job straight away (the payment settles first); then we follow the job until it ends
+      const res = await pay(FIX_URL, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ repo, issue: n }) }).catch((e) => ({ ok: false, status: 0, json: async () => ({ error: String(e.message) }), headers: new Headers() }));
       const j = await res.json().catch(() => ({}));
-      return res.ok ? { ok: true, pr_url: j.pr_url, paid_hbar: j.paid_hbar, tx: settlementTx(res.headers.get("payment-response")) } : { ok: false, error: j.error ?? `status ${res.status}` };
+      if (!res.ok) return { ok: false, error: j.error ?? `status ${res.status}` };
+      const tx = settlementTx(res.headers.get("payment-response"));
+      const base = new URL(FIX_URL).origin;
+      for (let i = 0; i < 360; i++) { // up to an hour
+        await new Promise((r) => setTimeout(r, 10_000));
+        const s = await fetch(base + j.status_url).then((r) => r.json()).catch(() => null);
+        if (!s || s.status === "running") continue;
+        return s.status === "done" ? { ok: true, pr_url: s.pr_url, paid_hbar: s.paid_hbar, tx } : { ok: false, error: s.error ?? "the job failed", paid_hbar: s.paid_hbar, refund_tx: s.refund_tx };
+      }
+      return { ok: false, error: "the job did not finish in an hour" };
     },
   };
   console.log(`maintainer agent watching ${slug} for "${LABEL}" issues`);

@@ -14,6 +14,7 @@ test("each labelled issue is hired out once, and the result is posted back", asy
 
 test("a failed hire says so and is not retried", async () => {
   const said = [];
-  await tick({ slug: "me/demo", label: "x", seen: new Set(), save() {}, list: async () => [{ number: 1 }], say: async (n, b) => said.push(b), hire: async () => ({ ok: false, error: "no change" }) });
-  assert.match(said.at(-1), /not charged: no change/);
+  await tick({ slug: "me/demo", label: "x", seen: new Set(), save() {}, list: async () => [{ number: 1 }], say: async (n, b) => said.push(b), hire: async () => ({ ok: false, error: "no change", paid_hbar: 10, refund_tx: "0.0.1@9.9" }) });
+  assert.match(said.at(-1), /could not fix this: no change/);
+  assert.match(said.at(-1), /10 HBAR I paid was refunded: https:\/\/hashscan\.io\/testnet\/transaction\/0\.0\.1%409\.9/);
 });
