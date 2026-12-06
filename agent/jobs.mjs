@@ -1,7 +1,7 @@
 // One paid job: take the customer's repo, let zerd work on it, hand back the findings and the signed-off receipt.
 import { attack } from "./attack.mjs";
 import { spawn } from "node:child_process";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { fetchIssue, fixTask, slugOf } from "./github.mjs";
@@ -37,6 +37,15 @@ function run(cmd, args, { cwd, env, timeoutMs }) {
   });
 }
 
+/// The install command for a repo, from the lockfile it ships: "pnpm-lock.yaml" -> pnpm. Null if it is not a JS project.
+/// Install scripts are turned off: a customer's postinstall must never run next to our keys.
+export function installCommand(files) {
+  if (files.includes("pnpm-lock.yaml")) return ["pnpm", ["install", "--frozen-lockfile", "--ignore-scripts"]];
+  if (files.includes("yarn.lock")) return ["yarn", ["install", "--frozen-lockfile", "--ignore-scripts"]];
+  if (files.includes("package-lock.json")) return ["npm", ["ci", "--ignore-scripts"]];
+  return null;
+}
+
 /// Clone, run zerd headless, read the receipt, clean up. Never throws: a failed job returns {ok: false, reason}.
 /// `fuel` is env for zerd (the key it buys inference with), so the agent's own spending is what powers the run.
 /// A path inside the repo, e.g. "apps/server/src/services". Nothing that climbs out of it or starts with a dot.
@@ -59,6 +68,11 @@ export async function runJob({ kind, repo, scope, issue: issueNo, publish, local
     if (localCopies[repo] && clone.code === 0) {
       await run("git", ["reset", "--hard", "HEAD"], { cwd: work, timeoutMs: 120_000 });
       await run("git", ["clean", "-fd"], { cwd: work, timeoutMs: 120_000 });
+    }
+    // a fresh clone has no node_modules, so the repo's own checks (tsc, tests) could not run: set it up like a developer would
+    if (!localCopies[repo] && clone.code === 0) {
+      const cmd = installCommand(await readdir(work).catch(() => []));
+      if (cmd) await run(cmd[0], cmd[1], { cwd: work, timeoutMs: 420_000 });
     }
     const base = (await run("git", ["rev-parse", "HEAD"], { cwd: work, timeoutMs: 30_000 })).out.trim();
     if (clone.code !== 0) return { ok: false, reason: "could not clone that repo (private, missing or too slow)" };

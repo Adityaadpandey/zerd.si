@@ -14,3 +14,10 @@ test("a bad request is refused before anything runs", async () => {
   assert.equal((await runJob({ kind: "audit", repo: "file:///etc" })).ok, false);
   assert.equal((await runJob({ kind: "nope", repo: "https://github.com/a/b" })).ok, false);
 });
+
+test("a cloned repo is set up with its own package manager, scripts off, and a non-JS repo gets nothing", async () => {
+  const { installCommand } = await import("./jobs.mjs");
+  assert.deepEqual(installCommand(["package.json", "pnpm-lock.yaml"]), ["pnpm", ["install", "--frozen-lockfile", "--ignore-scripts"]]);
+  assert.deepEqual(installCommand(["package-lock.json"])[1], ["ci", "--ignore-scripts"]);
+  assert.equal(installCommand(["Cargo.toml"]), null);
+});
