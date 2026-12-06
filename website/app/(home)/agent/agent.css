@@ -5,5 +5,5 @@
 .agent .ag-table td:first-child b { display: block; color: #fff; font-weight: 600; }
 .agent .ag-table td:first-child code { display: block; margin-top: 4px; font-size: 12px; color: var(--dim); }
 .agent .ag-table td:last-child { white-space: nowrap; }
-.agent .ag-code { margin: 0; padding: 16px 18px; overflow-x: auto; border-left: 3px solid var(--accent); background: #05070b; border-radius: 0 10px 10px 0; font: 13.5px/1.7 var(--m); color: #d9dde5; }
+.agent .ag-code { margin: 0; padding: 16px 18px; overflow-x: auto; border: 1px solid var(--line); background: #05070b; border-radius: 10px; font: 13.5px/1.7 var(--m); color: #d9dde5; }
 @media (max-width: 640px) { .agent .ag-table td:last-child { white-space: normal; } }
