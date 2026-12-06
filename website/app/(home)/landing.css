@@ -221,7 +221,7 @@
 .foot-lp { position: static; z-index: auto; padding-bottom: var(--wh); }
 .foot-word { position: fixed; left: 0; right: 0; bottom: 0; height: var(--wh); z-index: 0; overflow: hidden; display: flex; justify-content: center; align-items: flex-end; user-select: none; pointer-events: none; }
 .foot-word span { display: block; font: 800 clamp(200px, 44vw, 700px)/0.8 var(--f); letter-spacing: -0.085em; padding: 0 0 clamp(8px, 1.4vw, 22px); white-space: nowrap;
-  background: linear-gradient(90deg, #ffd60a 0%, #6f98ff 35%, #dfe8ff 70%, #ffffff 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  color: var(--accent); }
 
 @media (max-width: 700px) {
   .vs-h { display: none; }
