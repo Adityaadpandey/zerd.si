@@ -3,7 +3,8 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-export function openStore(dir) {
+/// `onAdd(line)` is called after each new ledger line is saved, e.g. to mirror it to Hedera (see hcs.mjs).
+export function openStore(dir, onAdd = () => {}) {
   mkdirSync(dir, { recursive: true });
   const ledgerFile = join(dir, "ledger.jsonl");
   const retiredFile = join(dir, "retired.json");
@@ -17,6 +18,7 @@ export function openStore(dir) {
       const line = { t: new Date().toISOString(), ...e };
       entries.push(line);
       appendFileSync(ledgerFile, JSON.stringify(line) + "\n");
+      onAdd(line);
       return line;
     },
     dir,

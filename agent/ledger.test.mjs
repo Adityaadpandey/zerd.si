@@ -48,3 +48,16 @@ test("totals sum the fleet", () => {
   assert.equal(totals(b).jobs, 2);
   assert.equal(totals(b).revenue, 5 * HBAR);
 });
+
+import { openStore } from "./store.mjs";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+test("every new ledger line is handed to onAdd, so it can be mirrored to Hedera", () => {
+  const seen = [];
+  const s = openStore(mkdtempSync(join(tmpdir(), "zerd-")), (l) => seen.push(l));
+  s.add({ agent: "fix", kind: "revenue", tinybar: 5 });
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0].kind, "revenue");
+});
