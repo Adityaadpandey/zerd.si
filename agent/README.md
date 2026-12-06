@@ -93,6 +93,16 @@ echo 'agent.zerd.si { reverse_proxy 127.0.0.1:4021 }' | sudo tee /etc/caddy/Cadd
 `agent.env` is `.env.example` filled in. In Vercel set `AGENT_URL=https://agent.zerd.si` on the website project so the
 Hire the agent page shows live numbers. Check it worked: `curl https://agent.zerd.si/.well-known/agent.json`.
 
+## Safety: who can hire it
+
+Hiring the agent means running a repo's own install and test commands, which is code the customer chose. So:
+
+- The server only accepts repos listed in `ALLOWED_REPOS`, and refuses everything else before any payment. It will not
+  start without the list (or an explicit `ALLOW_ANY_REPO=1`).
+- Anyone can try zerd for free on their own machine instead: `curl -fsSL https://www.zerd.si/install.sh | sh`.
+- To get your repo approved for the paid agent, ask the owner. Run it on a throwaway machine that holds only the
+  agent's keys, never your personal credentials.
+
 ## Custody and limits
 
 - Agent keys live in `.env` (git-ignored). Each agent pays with a spend cap (`FUEL_MAX_HBAR`, default 30 HBAR).

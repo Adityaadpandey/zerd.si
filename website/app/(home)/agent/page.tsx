@@ -81,6 +81,7 @@ export default async function Agent() {
 
 HEDERA_ACCOUNT_ID=0.0.YOURS HEDERA_KEY=0x... MAX_HBAR=15 \\
   node buy.mjs ${base}/a/fix https://github.com/you/your-repo`}</pre>
+        <p className="blk-note">The paid agent runs your repo’s own install and test commands, so for now it only works on repos the owner has approved. To get yours added, open an issue on the repo. To try zerd on your own machine first, for free: <code>curl -fsSL https://www.zerd.si/install.sh | sh</code></p>
         <p className="blk-note">Without a client, a plain <code>POST {base}/a/fix</code> with <code>{`{"repo": "https://github.com/you/your-repo"}`}</code> answers <code>402</code> with the price and who to pay. Any x402 client can take it from there.</p>
       </section>
 
