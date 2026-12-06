@@ -16,19 +16,28 @@ async function boot(runJob = okJob) {
   const server = createApp({ fleet, store, runJob, paywall: devPaywall, hbarUsd: 0.2 }).listen(0);
   const base = `http://127.0.0.1:${server.address().port}`;
   const post = (path, body) => fetch(base + path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-  return { store, base, post, close: () => server.close() };
+  // paying returns a job at once; this follows it until it ends
+  const hire = async (body = { repo: "https://github.com/a/b" }) => {
+    const r = await post("/a/audit", body);
+    assert.equal(r.status, 202);
+    const { status_url } = await r.json();
+    for (let i = 0; i < 100; i++) {
+      const s = await (await fetch(base + status_url)).json();
+      if (s.status !== "running") return s;
+      await new Promise((r) => setTimeout(r, 20));
+    }
+    throw new Error("job never ended");
+  };
+  return { store, base, post, hire, close: () => server.close() };
 }
 
-test("a paid job returns findings and the receipt, and lands in the ledger as revenue and cost", async () => {
+test("a paid job is accepted at once, then returns findings and the receipt, and lands in the ledger as revenue and cost", async () => {
   const s = await boot();
-  const r = await s.post("/a/audit", { repo: "https://github.com/a/b" });
-  assert.equal(r.status, 200);
-  const body = await r.json();
-  assert.match(body.findings, /app\.js:6/);
-  assert.equal(body.receipt.outcome, "complete");
-  await new Promise((r) => setTimeout(r, 50)); // the ledger is written when the response finishes
-  const kinds = s.store.entries().map((e) => e.kind);
-  assert.deepEqual(kinds, ["revenue", "cost"]);
+  const j = await s.hire();
+  assert.equal(j.status, "done");
+  assert.match(j.findings, /app\.js:6/);
+  assert.equal(j.receipt.outcome, "complete");
+  assert.deepEqual(s.store.entries().map((e) => e.kind), ["revenue", "cost"]);
   assert.equal(s.store.entries()[1].tinybar, toTinybar(0.2)); // $0.04 of inference at $0.20 per HBAR
   s.close();
 });
@@ -41,22 +50,19 @@ test("a bad repo or an unknown agent is refused before any work or payment", asy
   s.close();
 });
 
-test("a failed run is a 502 and earns nothing, so the paywall would not settle it", async () => {
+test("a failed run is refunded in full: the books show the revenue and the refund", async () => {
   const s = await boot(async () => ({ ok: false, reason: "the run failed" }));
-  const r = await s.post("/a/audit", { repo: "https://github.com/a/b" });
-  assert.equal(r.status, 502);
-  await new Promise((r) => setTimeout(r, 50));
-  assert.equal(s.store.entries().length, 0);
+  const j = await s.hire();
+  assert.equal(j.status, "failed");
+  assert.equal(j.error, "the run failed");
+  assert.deepEqual(s.store.entries().map((e) => e.kind), ["revenue", "refund"]);
   s.close();
 });
 
 test("an agent that keeps losing money is retired and stops taking jobs", async () => {
   const pricey = async () => ({ ok: true, summary: "x", receipt: { cost_usd: 50 } }); // inference costs far more than the sale
   const s = await boot(pricey);
-  for (let i = 0; i < 3; i++) {
-    assert.equal((await s.post("/a/audit", { repo: "https://github.com/a/b" })).status, 200);
-    await new Promise((r) => setTimeout(r, 50));
-  }
+  for (let i = 0; i < 3; i++) assert.equal((await s.hire()).status, "done");
   assert.equal(s.store.isRetired("audit"), true);
   assert.equal((await s.post("/a/audit", { repo: "https://github.com/a/b" })).status, 410);
   const state = await (await fetch(s.base + "/api/state")).json();
@@ -73,9 +79,9 @@ test("the dashboard and its data are served", async () => {
   s.close();
 });
 
-test("an issue fix is only charged for when it ends as a pull request", async () => {
-  const noPr = await boot(async () => ({ ok: true, summary: "x", receipt: {}, pr_url: null }));
-  assert.equal((await noPr.post("/a/fix", { repo: "https://github.com/a/b", issue: 3 })).status, 404); // this fleet only has "audit"
-  assert.equal((await noPr.post("/a/audit", { repo: "https://github.com/a/b", issue: 3 })).status, 400); // audits take no issue
-  noPr.close();
+test("only the fix agent takes an issue number, and a scope cannot climb out of the repo", async () => {
+  const s = await boot();
+  assert.equal((await s.post("/a/audit", { repo: "https://github.com/a/b", issue: 3 })).status, 400);
+  assert.equal((await s.post("/a/audit", { repo: "https://github.com/a/b", scope: "../etc" })).status, 400);
+  s.close();
 });

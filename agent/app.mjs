@@ -1,20 +1,21 @@
 // The agent as a web service. A customer pays in HBAR over x402, zerd does the work, and every payment in or out
 // lands in the ledger. Everything the dashboard shows is worked out from that ledger.
 import express from "express";
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { books, hbar, price, toRetire, totals, usdToTinybar, runCostUsd } from "./ledger.mjs";
-import { settlementTx } from "./paywall.mjs";
-import { validRepo } from "./jobs.mjs";
+import { randomUUID } from "node:crypto";
+import { payerOf, settlementTx } from "./paywall.mjs";
+import { validRepo, validScope } from "./jobs.mjs";
 
 /// `paywall` is the x402 middleware (or a pass-through in local dev), `runJob` does the work. Both are injected so
 /// the whole paid flow can be tested without Hedera or a model.
-export function createApp({ fleet, store, runJob, paywall, fuel, hbarUsd, network = "hedera:testnet", maxJobs = 2, reserveRate = 0.1 }) {
+export function createApp({ fleet, store, runJob, paywall, fuel, refund, fallbackCost, hbarUsd, network = "hedera:testnet", maxJobs = 2, reserveRate = 0.1 }) {
   const app = express();
   app.use(express.json({ limit: "20kb" }));
   let running = 0;
 
   const view = () => books(store.entries(), { reserveRate });
-  const priceOf = (name) => price(view()[name], { reserveRate });
+  const priceOf = (name) => price(view()[name], { reserveRate, ...(fallbackCost ? { fallbackCost } : {}) });
   const agentOf = (name) => fleet.find((a) => a.name === name);
 
   // Checked BEFORE the paywall, so a customer is never asked to pay for a request that could not run anyway.
@@ -23,6 +24,7 @@ export function createApp({ fleet, store, runJob, paywall, fuel, hbarUsd, networ
     if (!a) return res.status(404).json({ error: "no such agent" });
     if (store.isRetired(a.name)) return res.status(410).json({ error: `${a.name} was retired because it was losing money`, retired: true });
     if (!validRepo(req.body?.repo)) return res.status(400).json({ error: "send {\"repo\": \"https://github.com/<owner>/<repo>\"}" });
+    if (req.body.scope != null && !validScope(req.body.scope)) return res.status(400).json({ error: "\"scope\" is a folder inside the repo, like src/auth" });
     const n = req.body.issue;
     if (n != null && !(a.kind === "fix" && Number.isInteger(n) && n > 0)) return res.status(400).json({ error: "\"issue\" is a GitHub issue number, and only the fix agent takes one" });
     if (running >= maxJobs) return res.status(503).json({ error: "busy, try again in a minute" });
@@ -31,37 +33,74 @@ export function createApp({ fleet, store, runJob, paywall, fuel, hbarUsd, networ
 
   app.use((req, res, next) => paywall(req, res, next));
 
-  app.post("/a/:name", async (req, res) => {
+  // A job can take many minutes, but Hedera lets a signed payment live for about three. So the customer pays at the
+  // start (the response below is released only once the payment has settled), the work runs in the background, and
+  // a job that fails is refunded. The customer follows it at GET /jobs/<id>.
+  const jobs = new Map();
+  const jobView = (j) => ({
+    job_id: j.id, status: j.status, agent: j.agent, ens: j.ens, repo: j.repo, issue: j.issue, paid_hbar: hbar(j.quoted), paid_tx: j.paid_tx ?? null,
+    ...(j.status === "running" ? {} : { findings: j.findings, pr_url: j.pr_url, error: j.error, receipt: j.receipt, refund_tx: j.refund_tx ?? null, refunded_hbar: j.refund_tx || j.refunded ? hbar(j.quoted) : 0 }),
+  });
+
+  app.post("/a/:name", (req, res) => {
     const a = agentOf(req.params.name);
-    const quoted = priceOf(a.name); // what the customer was quoted a moment ago
-    running += 1;
-    let job;
+    const job = { id: randomUUID().slice(0, 8), agent: a.name, ens: a.ens, kind: a.kind, repo: req.body.repo, scope: req.body.scope, issue: req.body.issue, quoted: priceOf(a.name), status: "running" };
+    running += 1; // held from now until the job ends, so the busy check counts paid work
+    jobs.set(job.id, job);
+    res.on("finish", () => {
+      const header = res.getHeader("payment-response");
+      const tx = settlementTx(header) ?? (paywall.devMode ? "dev" : null);
+      if (!tx) { running -= 1; jobs.delete(job.id); return; } // the payment never settled: nothing runs
+      job.paid_tx = tx;
+      job.payer = payerOf(header);
+      store.add({ agent: a.name, kind: "revenue", tinybar: job.quoted, tx, note: job.repo });
+      work(a, job).catch((e) => { job.status = "failed"; job.error = String(e.message ?? e); }).finally(() => { running -= 1; });
+    });
+    res.status(202).json({ job_id: job.id, status_url: `/jobs/${job.id}`, agent: a.name, ens: a.ens, price_hbar: hbar(job.quoted) });
+  });
+
+  app.get("/jobs/:id", (req, res) => {
+    const j = jobs.get(req.params.id);
+    return j ? res.json(jobView(j)) : res.status(404).json({ error: "no such job" });
+  });
+
+  async function work(a, job) {
+    const t0 = Date.now();
+    let r;
     try {
       // with a fuel gateway the agent buys its own inference first, paying from its own Hedera account
       const env = fuel ? await fuel.start(a.name) : undefined;
-      job = await runJob({ kind: a.kind, repo: req.body.repo, issue: req.body.issue, fuel: env });
+      r = await runJob({ kind: a.kind, repo: job.repo, scope: job.scope, issue: job.issue, fuel: env });
     } catch (e) {
-      job = { ok: false, reason: String(e.message ?? e) };
-    } finally {
-      running -= 1;
+      r = { ok: false, reason: String(e.message ?? e) };
     }
-    // A failed run is a 5xx, and the paywall only settles a payment when the response is a success:
-    // the customer does not pay for work zerd could not do.
-    if (!job.ok) return res.status(502).json({ error: job.reason });
-    // an issue fix is only worth paying for if it ended as a pull request
-    if (req.body.issue != null && !job.pr_url) return res.status(502).json({ error: job.pr_error ?? "zerd made no change that fixes the issue" });
-    const burned = fuel ? await fuel.finish(a.name) : null; // metered by the gateway, not guessed from the receipt
+    // keep every job's receipt and outcome on disk: it is the audit trail, and it is how a failed PR gets diagnosed
+    try {
+      mkdirSync(`${store.dir}/receipts`, { recursive: true });
+      writeFileSync(`${store.dir}/receipts/${a.name}-${job.id}.json`, JSON.stringify({ repo: job.repo, issue: job.issue, paid_tx: job.paid_tx, ok: r.ok, reason: r.reason, pr_url: r.pr_url, pr_error: r.pr_error, receipt: r.receipt }, null, 2));
+    } catch {}
+    console.log(`job ${a.name} ${job.repo}${job.issue ? " #" + job.issue : ""}: ${r.ok ? "ok" : "failed (" + r.reason + ")"}${r.pr_url ? " -> " + r.pr_url : ""}${r.pr_error ? " [pr error: " + r.pr_error + "]" : ""} in ${Math.round((Date.now() - t0) / 1000)}s`);
 
-    res.on("finish", () => {
-      const tx = settlementTx(res.getHeader("payment-response")) ?? (paywall.devMode ? "dev" : null);
-      if (!tx) return; // no settled payment, no revenue
-      store.add({ agent: a.name, kind: "revenue", tinybar: quoted, tx, note: req.body.repo });
-      const usd = burned ? burned.usd : runCostUsd(job.receipt);
-      store.add({ agent: a.name, kind: "cost", tinybar: usdToTinybar(usd, hbarUsd), usd, ...(burned?.tx ? { tx: burned.tx } : {}), note: burned ? "inference from the fuel tank" : "inference (estimate)" });
-      for (const name of toRetire(view())) store.retire(name, "net loss over its recent jobs");
-    });
-    res.json({ agent: a.name, ens: a.ens, findings: job.summary, receipt: job.receipt, pr_url: job.pr_url, pr_error: job.pr_error, paid_hbar: hbar(quoted) });
-  });
+    const failed = !r.ok ? r.reason : job.issue != null && !r.pr_url ? (r.pr_error ?? "zerd made no change that fixes the issue") : null;
+    const burned = fuel ? await fuel.finish(a.name).catch(() => null) : null; // metered by the gateway, not guessed from the receipt
+    const usd = burned ? burned.usd : failed ? 0 : runCostUsd(r.receipt);
+    if (usd > 0 || !failed) {
+      store.add({ agent: a.name, kind: "cost", tinybar: usdToTinybar(usd, hbarUsd), usd, ...(burned?.tx ? { tx: burned.tx } : {}), note: failed ? "inference on a job that failed" : burned ? "inference from the fuel tank" : "inference (estimate)" });
+    }
+    if (failed) {
+      // the customer paid up front, so a failed job is refunded in full from the agent's own account
+      job.error = failed;
+      if (job.paid_tx === "dev") { store.add({ agent: a.name, kind: "refund", tinybar: job.quoted, tx: "dev", note: failed }); job.refunded = true; }
+      else if (refund && job.payer) {
+        const tx = await refund({ agent: a.name, to: job.payer, tinybar: job.quoted }).catch((e) => { job.error = `${failed} (refund failed: ${e.message})`; return null; });
+        if (tx) { store.add({ agent: a.name, kind: "refund", tinybar: job.quoted, tx, note: failed }); job.refund_tx = tx; }
+      }
+    } else {
+      job.findings = r.summary; job.pr_url = r.pr_url; job.receipt = r.receipt;
+    }
+    job.status = failed ? "failed" : "done";
+    for (const name of toRetire(view())) store.retire(name, "net loss over its recent jobs");
+  }
 
   app.get("/api/state", (_req, res) => {
     const all = view();

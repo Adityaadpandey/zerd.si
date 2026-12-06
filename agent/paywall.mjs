@@ -29,3 +29,13 @@ export function settlementTx(headerValue) {
     return null;
   }
 }
+
+/// Who paid, from the same settlement header: where a refund goes if the job fails.
+export function payerOf(headerValue) {
+  try {
+    const s = JSON.parse(Buffer.from(String(headerValue), "base64").toString("utf8"));
+    return s.success ? (s.payer ?? null) : null;
+  } catch {
+    return null;
+  }
+}

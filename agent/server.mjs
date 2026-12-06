@@ -8,6 +8,7 @@ import { buildPaywall } from "./paywall.mjs";
 import { fuelTanks } from "./fuel-client.mjs";
 import { payingFetch } from "./pay.mjs";
 import { makePublisher } from "./github.mjs";
+import { Client, Hbar, PrivateKey, TransferTransaction } from "@hashgraph/sdk";
 
 const env = process.env;
 const fleet = JSON.parse(readFileSync(env.FLEET ?? new URL("./fleet.json", import.meta.url), "utf8"));
@@ -21,23 +22,39 @@ if (env.PAYWALL === "off") {
   paywall = Object.assign((_req, _res, next) => next(), { devMode: true });
   console.warn("PAYWALL=off: requests are free and nothing is settled on Hedera");
 } else {
-  const { price, books } = await import("./ledger.mjs");
-  const priceOf = (name) => price(books(store.entries())[name]);
+  const { price, books, toTinybar } = await import("./ledger.mjs");
+  const priceOf = (name) => price(books(store.entries())[name], env.FALLBACK_COST_HBAR ? { fallbackCost: toTinybar(Number(env.FALLBACK_COST_HBAR)) } : {});
   paywall = await buildPaywall({ fleet, priceOf, network, facilitatorUrl: env.FACILITATOR_URL ?? "https://api.testnet.blocky402.com" });
 }
 
 // each sub-agent pays for fuel from its own account (AUDIT_ACCOUNT_ID / AUDIT_KEY, FIX_...), so the books are real
 const fuel = env.FUEL_URL ? fuelTanks({
   fuelUrl: env.FUEL_URL,
-  payFor: (agent) => payingFetch({ accountId: env[`${agent.toUpperCase()}_ACCOUNT_ID`], key: env[`${agent.toUpperCase()}_KEY`], network, maxHbar: 5 }),
+  payFor: (agent) => payingFetch({ accountId: env[`${agent.toUpperCase()}_ACCOUNT_ID`], key: env[`${agent.toUpperCase()}_KEY`], network, maxHbar: Number(env.FUEL_MAX_HBAR ?? 30) }),
 }) : undefined;
 
 // pull requests are opened only in the repos listed here, with this token (a fine-grained token limited to them)
-const publish = env.GH_TOKEN && env.PUSH_REPOS ? makePublisher({ token: env.GH_TOKEN, allow: env.PUSH_REPOS.split(",").map((x) => x.trim()) }) : undefined;
+const publish = env.GH_TOKEN && env.PUSH_REPOS ? makePublisher({ token: env.GH_TOKEN, allow: env.PUSH_REPOS.split(",").map((x) => x.trim()), base: env.PR_BASE }) : undefined;
+
+// private repos we run for ourselves: LOCAL_COPIES="https://github.com/me/app=/path/on/this/box,..."
+const localCopies = Object.fromEntries((env.LOCAL_COPIES ?? "").split(",").filter(Boolean).map((p) => p.split("=")));
+
+// A failed job is refunded from the agent's own account to whoever paid.
+const refund = env.PAYWALL === "off" ? undefined : async ({ agent, to, tinybar }) => {
+  const id = env[`${agent.toUpperCase()}_ACCOUNT_ID`], key = env[`${agent.toUpperCase()}_KEY`];
+  const client = (network.endsWith("mainnet") ? Client.forMainnet() : Client.forTestnet()).setOperator(id, PrivateKey.fromStringECDSA(key));
+  for (let i = 0; ; i++) {
+    try {
+      const sent = await new TransferTransaction().addHbarTransfer(id, Hbar.fromTinybars(-tinybar)).addHbarTransfer(to, Hbar.fromTinybars(tinybar)).execute(client);
+      await sent.getReceipt(client);
+      return sent.transactionId.toString();
+    } catch (e) { if (i >= 5) throw e; await new Promise((r) => setTimeout(r, 3000)); } // the testnet nodes are sometimes BUSY
+  }
+};
 
 const app = createApp({
-  fleet, store, paywall, fuel, hbarUsd, network,
-  runJob: (job) => runJob({ ...job, publish, bin: env.ZERD_BIN ?? "zerd", maxCostUsd: Number(env.MAX_JOB_USD ?? 0.15) }),
+  fleet, store, paywall, fuel, refund, hbarUsd, network, fallbackCost: env.FALLBACK_COST_HBAR ? Number(env.FALLBACK_COST_HBAR) * 1e8 : undefined,
+  runJob: (job) => runJob({ ...job, publish, localCopies, ghToken: env.GH_TOKEN, model: env.ZERD_MODEL, maxMinutes: Number(env.MAX_MINUTES ?? 8), bin: env.ZERD_BIN ?? "zerd", maxCostUsd: Number(env.MAX_JOB_USD ?? 0.15) }),
 });
 const port = Number(env.PORT ?? 4021);
 const server = app.listen(port, () => console.log(`zerd agent on http://localhost:${port}  (${fleet.map((a) => a.name).join(", ")})`));

@@ -19,6 +19,7 @@ export function openStore(dir) {
       appendFileSync(ledgerFile, JSON.stringify(line) + "\n");
       return line;
     },
+    dir,
     isRetired: (name) => retired.has(name),
     retire(name, why) {
       if (retired.has(name)) return;
