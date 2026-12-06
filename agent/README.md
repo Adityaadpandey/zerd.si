@@ -16,7 +16,7 @@ The coding agent itself (`../src`, the Rust harness that runs, checks and review
 | | Where | Commits |
 |---|---|---|
 | Before | `agent/paywall.mjs`, `jobs.mjs`, `ledger.mjs`, `fuel*.mjs`, `pay.mjs`, `app.mjs`, `public/index.html` | up to `cfa0862` |
-| New | `agent/ens.mjs`, `agent/hcs.mjs`, `agent/make-topic.mjs`, store hook, `/api/ens`, dashboard ✓ and topic link | `1ab55cc`, `cc50d82`, `aea26b5`, `8364133` and the dashboard commit after them |
+| New | `agent/ens.mjs`, `agent/hcs.mjs`, `agent/uaid.mjs`, `agent/make-topic.mjs`, store hook, `/.well-known/agent.json`, `/api/ens`, dashboard ✓ and topic link | `1ab55cc`, `cc50d82`, `aea26b5`, `8364133` and the dashboard commit after them |
 
 Run `git log --stat -- agent` to see exactly what each commit touched.
 
@@ -56,6 +56,13 @@ truth: a failed post is logged and never blocks recording a payment.
 `/api/ens` resolves each agent's ENS name live from Sepolia (`ens.mjs`) and returns its address, `agent-context` and
 `agent-endpoint[x402]` text records (ENSIP-26). The dashboard shows a ✓ only when the name resolves right now. Nothing
 is read from `fleet.json` for this check.
+
+## Agent identity and discovery
+
+- **HCS-14 id:** `uaid.mjs` computes each agent's universal id from the spec's six fields (registry, name, version,
+  protocol, nativeId, skills) with SHA-384 and base58, so anyone can recompute it from the public fields.
+- **Directory:** `GET /.well-known/agent.json` lists every live agent with its id, ENS name, current price and endpoint.
+  A retired agent drops off the list. This is our own directory, not an entry in a shared registry.
 
 ## Setup
 
