@@ -1,0 +1,9 @@
+/* The hire-the-agent page: a plain table and a code block on top of the shared how-it-works styles. */
+.agent .ag-table { width: 100%; border-collapse: collapse; font-size: 16px; }
+.agent .ag-table th { text-align: left; padding: 10px 14px 10px 0; font-weight: 500; font-size: 13.5px; color: var(--dim); border-bottom: 1px solid var(--line); }
+.agent .ag-table td { padding: 16px 14px 16px 0; border-bottom: 1px solid var(--line); vertical-align: top; color: rgba(244, 246, 251, 0.85); }
+.agent .ag-table td:first-child b { display: block; color: #fff; font-weight: 600; }
+.agent .ag-table td:first-child code { display: block; margin-top: 4px; font-size: 12px; color: var(--dim); }
+.agent .ag-table td:last-child { white-space: nowrap; }
+.agent .ag-code { margin: 0; padding: 16px 18px; overflow-x: auto; border-left: 3px solid var(--accent); background: #05070b; border-radius: 0 10px 10px 0; font: 13.5px/1.7 var(--m); color: #d9dde5; }
+@media (max-width: 640px) { .agent .ag-table td:last-child { white-space: normal; } }
