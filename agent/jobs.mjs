@@ -2,7 +2,7 @@
 import { spawn } from "node:child_process";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { fetchIssue, fixTask, slugOf } from "./github.mjs";
 
 /// Only plain public GitHub repos. The URL comes from a stranger, so nothing else (no ssh, no file paths, no
@@ -38,25 +38,39 @@ function run(cmd, args, { cwd, env, timeoutMs }) {
 
 /// Clone, run zerd headless, read the receipt, clean up. Never throws: a failed job returns {ok: false, reason}.
 /// `fuel` is env for zerd (the key it buys inference with), so the agent's own spending is what powers the run.
-export async function runJob({ kind, repo, issue: issueNo, publish, bin = "zerd", fuel = {}, maxMinutes = 8, maxCostUsd = 1 }) {
+/// A path inside the repo, e.g. "apps/server/src/services". Nothing that climbs out of it or starts with a dot.
+export const validScope = (s) => typeof s === "string" && /^[A-Za-z0-9_][A-Za-z0-9_./-]{0,200}$/.test(s) && !s.includes("..");
+
+export async function runJob({ kind, repo, scope, issue: issueNo, publish, localCopies = {}, ghToken, model, bin = "zerd", fuel = {}, maxMinutes = 8, maxCostUsd = 1 }) {
   if (!TASKS[kind]) return { ok: false, reason: `unknown job kind ${kind}` };
   if (!validRepo(repo)) return { ok: false, reason: "only public https://github.com/<owner>/<repo> repos are accepted" };
   const dir = await mkdtemp(join(tmpdir(), "zerd-job-"));
   try {
-    const work = join(dir, "repo");
+    // a local copy keeps its folder name: zerd picks a repo profile (checks, review, safety rules) by a folder name like "tunyt"
+    const work = join(dir, localCopies[repo] ? basename(localCopies[repo]) : "repo");
     // shallow clone, no git hooks from the repo, never prompt for credentials
-    const clone = await run("git", ["-c", "core.hooksPath=/dev/null", "clone", "--depth", "1", "--no-tags", repo, work], { cwd: dir, env: { GIT_TERMINAL_PROMPT: "0" }, timeoutMs: 120_000 });
+    // A private repo we run for ourselves is copied from disk (an APFS clone is instant, and node_modules comes along,
+    // so the repo's own checks can run). Anything else is a shallow clone of a public repo.
+    const clone = localCopies[repo]
+      ? await run("cp", ["-c", "-R", localCopies[repo], work], { cwd: dir, timeoutMs: 600_000 })
+      : await run("git", ["-c", "core.hooksPath=/dev/null", "clone", "--depth", "1", "--no-tags", repo, work], { cwd: dir, env: { GIT_TERMINAL_PROMPT: "0" }, timeoutMs: 120_000 });
+    // a copy of a working checkout may carry someone's uncommitted work: start from the clean commit so none of it is ever shipped
+    if (localCopies[repo] && clone.code === 0) {
+      await run("git", ["reset", "--hard", "HEAD"], { cwd: work, timeoutMs: 120_000 });
+      await run("git", ["clean", "-fd"], { cwd: work, timeoutMs: 120_000 });
+    }
+    const base = (await run("git", ["rev-parse", "HEAD"], { cwd: work, timeoutMs: 30_000 })).out.trim();
     if (clone.code !== 0) return { ok: false, reason: "could not clone that repo (private, missing or too slow)" };
     // a fix can be aimed at one GitHub issue: fetched here by number, so the customer cannot hand us forged text
     let issue = null;
     if (issueNo != null) {
-      issue = await fetchIssue(slugOf(repo), issueNo);
+      issue = await fetchIssue(slugOf(repo), issueNo, ghToken);
       if (!issue) return { ok: false, reason: `issue #${issueNo} was not found in that repo` };
     }
     const task = join(dir, "task.json");
     const receiptPath = join(dir, "receipt.json");
-    await writeFile(task, JSON.stringify({ id: `${kind}-${Date.now()}`, issue: issue ? fixTask(issue) : TASKS[kind], max_minutes: maxMinutes, max_cost_usd: maxCostUsd, review: kind === "fix" }));
-    await run(bin, ["run", "--headless", "--task", task, "--receipt", receiptPath, "-c", work], { cwd: work, env: fuel, timeoutMs: (maxMinutes + 2) * 60_000 });
+    await writeFile(task, JSON.stringify({ id: `${kind}-${Date.now()}`, issue: issue ? fixTask(issue) : scope ? `${TASKS[kind]} Look only inside the directory ${JSON.stringify(scope)}.` : TASKS[kind], max_minutes: maxMinutes, max_cost_usd: maxCostUsd, review: kind === "fix" }));
+    await run(bin, ["run", "--headless", "--task", task, "--receipt", receiptPath, ...(model ? ["-m", model] : []), "-c", work], { cwd: work, env: fuel, timeoutMs: (maxMinutes + 2) * 60_000 });
     const text = await readFile(receiptPath, "utf8").catch(() => null);
     if (!text) return { ok: false, reason: "zerd produced no receipt" };
     const receipt = JSON.parse(text);
@@ -64,8 +78,12 @@ export async function runJob({ kind, repo, issue: issueNo, publish, bin = "zerd"
     if (receipt.status === "failed") return { ok: false, reason: receipt.status_note || "the run failed", receipt };
     // a fix for an issue becomes a pull request carrying the receipt and the reviewer's findings
     let pr_url = null, pr_error = null;
-    if (issue && publish && receipt.changed_files_count > 0) {
-      const r = await publish({ dir: work, issue, receipt, slug: slugOf(repo) });
+    // zerd may have committed its own work, so compare with the commit we started from, not just the working tree
+    const diff = (await run("git", ["diff", "--name-only", base], { cwd: work, timeoutMs: 60_000 })).out;
+    const fresh = (await run("git", ["ls-files", "--others", "--exclude-standard"], { cwd: work, timeoutMs: 60_000 })).out;
+    const files = [...new Set((diff + "\n" + fresh).split("\n").map((f) => f.trim()).filter(Boolean))];
+    if (issue && publish && files.length > 0) {
+      const r = await publish({ dir: work, issue, receipt, slug: slugOf(repo), files });
       pr_url = r.pr_url ?? null; pr_error = r.error ?? null;
     }
     return { ok: true, summary: receipt.agent_summary ?? "", receipt, receiptText: text, pr_url, pr_error };

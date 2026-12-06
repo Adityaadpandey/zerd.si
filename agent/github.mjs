@@ -24,7 +24,7 @@ export function prBody({ issue, receipt }) {
   const checks = (receipt.checks ?? []).map((c) => `- ${c.status === "pass" ? "passed" : c.status === "fail" ? "FAILED" : "not verified"}: ${c.cmd ?? c.name}${c.reason ? ` (${c.reason})` : ""}`).join("\n") || "- no checks ran";
   const rv = receipt.review ?? {};
   const findings = rv.verdict === "PASS" ? "The reviewer found no problems." : (rv.findings ?? []).map((f) => `- [${f.severity}] ${f.file}${f.line ? `:${f.line}` : ""} ${f.summary}`).join("\n") || `Review ${rv.status ?? "did not run"}${rv.reason ? `: ${rv.reason}` : ""}.`;
-  return `Fixes #${issue.number}\n\n${receipt.agent_summary ?? ""}\n\n### What zerd proved\nOutcome: **${receipt.outcome}**\n${checks}\n\n### Independent review\n${findings}\n\n### Receipt\nDiff \`${receipt.diff_sha256}\` on \`${String(receipt.head_sha).slice(0, 10)}\`. Opened by an autonomous agent that was hired and paid over x402 on Hedera.`;
+  return `Fixes #${issue.number}\n\n${(receipt.agent_summary ?? "").replace(/\n+Ready to commit\?[\s\S]*$/i, "").replace(/\n+`graphify[\s\S]*$/i, "").trim()}\n\n### What zerd proved\nOutcome: **${receipt.outcome}**\n${checks}\n\n### Independent review\n${findings}\n\n### Receipt\nDiff \`${receipt.diff_sha256}\` on \`${String(receipt.head_sha).slice(0, 10)}\`. Opened by an autonomous agent that was hired and paid over x402 on Hedera.`;
 }
 
 const git = (args, cwd, env) => new Promise((resolve) => {
@@ -35,21 +35,26 @@ const git = (args, cwd, env) => new Promise((resolve) => {
 
 /// Returns publish({dir, issue, receipt, slug}) -> {pr_url} or {error}. Only repos in `allow` are ever pushed to:
 /// the token is ours, and a stranger's repo URL must never make us push with it.
-export function makePublisher({ token, allow }) {
-  return async ({ dir, issue, receipt, slug }) => {
+export function makePublisher({ token, allow, base }) {
+  return async ({ dir, issue, receipt, slug, files }) => {
     if (!allow.includes(slug)) return { error: "this repo is not on the list the agent may open pull requests in" };
     const branch = `zerd/issue-${issue.number}-${String(receipt.diff_sha256).slice(0, 7)}`;
     // the token travels as an env header, so it never appears in a process list or in .git/config
     const header = { GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "http.extraheader", GIT_CONFIG_VALUE_0: `Authorization: Basic ${Buffer.from(`x-access-token:${token}`).toString("base64")}` };
-    const who = ["-c", "user.name=zerd agent", "-c", "user.email=agent@zerd.dev"];
-    const steps = { branch: ["checkout", "-b", branch], stage: ["add", "-A"], commit: [...who, "commit", "-m", `Fix #${issue.number}: ${issue.title}`], push: ["push", "origin", branch] };
+    // hooks off: a customer repo's own hooks must never run next to our token
+    const who = ["-c", "core.hooksPath=/dev/null", "-c", "user.name=zerd agent", "-c", "user.email=agent@zerd.dev"];
+    // stage only what zerd says it changed: never a stray .env or cache
+    const steps = { branch: [...who, "checkout", "-b", branch], stage: [...who, "add", "--", ...files], commit: [...who, "commit", "--no-verify", "-m", `Fix #${issue.number}: ${issue.title}`], push: [...who, "push", "--no-verify", `https://github.com/${slug}.git`, branch] };
     for (const [name, args] of Object.entries(steps)) {
-      if ((await git(args, dir, name === "push" ? header : {})).code !== 0) return { error: `git ${name} failed` };
+      // zerd often commits its own work: then there is nothing left to commit, and the branch already carries it
+      if (name === "commit" && (await git([...who, "diff", "--cached", "--quiet"], dir, {})).code === 0) continue;
+      const r = await git(args, dir, name === "push" ? header : {});
+      if (r.code !== 0) return { error: `git ${name} failed: ${r.out.trim().split("\n").slice(-3).join(" | ").slice(0, 300)}` };
     }
-    const base = (await (await gh(token)(`/repos/${slug}`)).json()).default_branch;
-    const pr = await gh(token)(`/repos/${slug}/pulls`, { method: "POST", body: JSON.stringify({ title: `Fix #${issue.number}: ${issue.title}`, head: branch, base, body: prBody({ issue, receipt }) }) });
+    const into = base ?? (await (await gh(token)(`/repos/${slug}`)).json()).default_branch;
+    const pr = await gh(token)(`/repos/${slug}/pulls`, { method: "POST", body: JSON.stringify({ title: `Fix #${issue.number}: ${issue.title}`, head: branch, base: into, body: prBody({ issue, receipt }) }) });
     const j = await pr.json();
-    return pr.ok ? { pr_url: j.html_url } : { error: `could not open the pull request (${pr.status})` };
+    return pr.ok ? { pr_url: j.html_url } : { error: `could not open the pull request (${pr.status}: ${j.message ?? ""} ${JSON.stringify(j.errors ?? "").slice(0, 160)})` };
   };
 }
 
