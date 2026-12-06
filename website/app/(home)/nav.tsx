@@ -14,6 +14,7 @@ export default function Nav({ repo }: { repo: string }) {
                 browser then warns about. The links are still normal links; they just fetch on click. */}
             <Link href="/how-it-works" prefetch={false}>How it works</Link>
             <Link href="/proof" prefetch={false}>Proof</Link>
+            <Link href="/agent" prefetch={false}>Hire the agent</Link>
             <Link href="/docs/quickstart" prefetch={false}>Docs</Link>
             <a href={`https://github.com/${repo}`}>GitHub</a>
           </nav>

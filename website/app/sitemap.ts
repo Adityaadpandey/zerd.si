@@ -27,6 +27,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: SITE, lastModified: lastModified("app/(home)/page.tsx") },
     { url: `${SITE}/how-it-works`, lastModified: lastModified("app/(home)/how-it-works/page.tsx") },
     { url: `${SITE}/proof`, lastModified: lastModified("app/(home)/proof/page.tsx") },
+    { url: `${SITE}/agent`, lastModified: lastModified("app/(home)/agent/page.tsx") },
     { url: `${SITE}/docs`, lastModified: newest === undefined ? undefined : new Date(newest).toISOString() },
     ...docs.map(({ url, lastModified: lm }) => ({ url, lastModified: lm })),
     ...markdown,
