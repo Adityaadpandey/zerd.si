@@ -2,6 +2,7 @@
 // lands in the ledger. Everything the dashboard shows is worked out from that ledger.
 import express from "express";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { uaidFor } from "./uaid.mjs";
 import { books, hbar, price, toRetire, totals, usdToTinybar, runCostUsd } from "./ledger.mjs";
 import { randomUUID } from "node:crypto";
 import { payerOf, settlementTx } from "./paywall.mjs";
@@ -127,6 +128,17 @@ export function createApp({ fleet, store, runJob, paywall, fuel, refund, whoIs, 
     if (!whoIs) return res.status(501).json({ error: "ENS lookup is not set up" });
     res.json(await Promise.all(fleet.map(async (a) => ({ agent: a.name, ...(await whoIs(a.ens).catch((e) => ({ name: a.ens, address: null, error: e.message }))) }))));
   });
+
+  // How other agents find and hire these two: id, ENS name, what each does and what it costs right now.
+  // Example: GET /.well-known/agent.json -> {agents: [{name: "fix", uaid: "uaid:aid:...", ens: "fix.zerdsi.eth", price_hbar: 6.2, endpoint: "/a/fix"}]}
+  const SKILLS = { fix: [4], audit: [4, 13] }; // HCS-14 skill numbers: 4 code generation, 13 security monitoring
+  app.get("/.well-known/agent.json", (_req, res) => res.json({
+    network, payment: "x402",
+    agents: fleet.filter((a) => !store.isRetired(a.name)).map((a) => ({
+      name: a.name, ens: a.ens, description: a.description, price_hbar: hbar(priceOf(a.name)), endpoint: `/a/${a.name}`, pay_to: a.payTo,
+      uaid: uaidFor({ name: a.name, network, account: a.payTo, skills: SKILLS[a.kind] ?? [] }),
+    })),
+  }));
 
   const page = readFileSync(new URL("./public/index.html", import.meta.url), "utf8");
   app.get("/", (_req, res) => res.type("html").send(page));

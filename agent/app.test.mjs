@@ -97,3 +97,16 @@ test("each stage of a job is announced to the team channel, and a failure says i
   assert.match(said[1], /could not finish[\s\S]*Refunded/);
   server.close();
 });
+
+test("the agent directory lists each live agent with a spec-shaped id, and drops a retired one", async () => {
+  const store = openStore(mkdtempSync(join(tmpdir(), "agent-test-")));
+  const two = [...fleet, { name: "fix", ens: "fix.zerdsi.eth", kind: "fix", payTo: "0.0.2" }];
+  const server = createApp({ fleet: two, store, runJob: okJob, paywall: devPaywall, hbarUsd: 0.2 }).listen(0);
+  const get = async () => (await fetch(`http://127.0.0.1:${server.address().port}/.well-known/agent.json`)).json();
+  const d = await get();
+  assert.deepEqual(d.agents.map((a) => a.name), ["audit", "fix"]);
+  assert.match(d.agents[1].uaid, /^uaid:aid:\w+;uid=0;registry=hedera;proto=rest;nativeId=hedera:testnet:0\.0\.2$/);
+  store.retire("audit", "test");
+  assert.deepEqual((await get()).agents.map((a) => a.name), ["fix"]);
+  server.close();
+});
