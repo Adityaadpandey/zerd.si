@@ -78,6 +78,21 @@ npm start                              # http://localhost:4021
 
 For local development `PAYWALL=off` skips payment; revenue lines are then marked `dev` and do not count as real.
 
+## Deploy (one Ubuntu box, https at agent.zerd.si)
+
+```bash
+# 1. on the box: build zerd, install the agent, start both services (they restart on reboot)
+curl -fsSL https://raw.githubusercontent.com/Adityaadpandey/zerd.si/main/agent/bootstrap.sh \
+  | ENV_FILE=./agent.env REPO=https://github.com/Adityaadpandey/zerd.si bash
+
+# 2. https in front of port 4021 (Caddy gets the certificate itself once the DNS record points at the box)
+sudo apt-get install -y caddy
+echo 'agent.zerd.si { reverse_proxy 127.0.0.1:4021 }' | sudo tee /etc/caddy/Caddyfile && sudo systemctl reload caddy
+```
+
+`agent.env` is `.env.example` filled in. In Vercel set `AGENT_URL=https://agent.zerd.si` on the website project so the
+Hire the agent page shows live numbers. Check it worked: `curl https://agent.zerd.si/.well-known/agent.json`.
+
 ## Custody and limits
 
 - Agent keys live in `.env` (git-ignored). Each agent pays with a spend cap (`FUEL_MAX_HBAR`, default 30 HBAR).
