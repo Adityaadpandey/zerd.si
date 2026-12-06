@@ -52,6 +52,8 @@ const cell = (tr, v) => { const td = document.createElement("td"); v instanceof 
 // every value goes in with textContent: ledger notes include repo URLs typed by customers
 async function draw() {
   const s = await (await fetch("/api/state")).json();
+  // the ✓ next to an agent's name means ENS resolves it right now (looked up live, see /api/ens)
+  const ens = Object.fromEntries(((await fetch("/api/ens").then((r) => r.json()).catch(() => [])) || []).map((e) => [e.agent, e]));
   const t = s.totals;
   $("nums").replaceChildren(...[["Revenue (HBAR)", h(t.revenue)], ["Spent on inference", h(t.cost)], ["Held in reserve", h(t.reserve)], ["Net profit", h(t.net)], ["Paid jobs", t.jobs]].map(([k, v]) => {
     const d = document.createElement("div"); d.className = "num";
@@ -63,7 +65,8 @@ async function draw() {
   for (const a of s.fleet) {
     const tr = document.createElement("tr"), b = a.books ?? { jobs: 0, revenue: 0, cost: 0, reserve: 0, net: 0 };
     const tag = document.createElement("span"); tag.className = "tag"; tag.textContent = a.retired ? "retired" : "working";
-    cell(tr, a.ens); cell(tr, tag); cell(tr, a.price_hbar.toFixed(2) + " HBAR"); cell(tr, b.jobs);
+    const name = document.createElement("span"); name.textContent = a.ens + (ens[a.name]?.address ? " ✓" : ""); name.title = ens[a.name]?.address ? "resolves on ENS to " + ens[a.name].address : "not resolving on ENS yet";
+    cell(tr, name); cell(tr, tag); cell(tr, a.price_hbar.toFixed(2) + " HBAR"); cell(tr, b.jobs);
     cell(tr, h(b.revenue)); cell(tr, h(b.cost)); cell(tr, h(b.reserve)); cell(tr, net(b.net));
     fb.append(tr);
   }
@@ -78,6 +81,7 @@ async function draw() {
     lb.append(tr);
   }
   $("foot").textContent = `${s.network} · paywall: ${s.paywall} · 1 HBAR = $${s.hbar_usd} · refreshes every 5s`;
+  if (s.ledger_topic) { const a = document.createElement("a"); a.textContent = "full ledger on HCS " + s.ledger_topic; a.target = "_blank"; a.rel = "noopener"; a.href = `https://hashscan.io/${s.network.split(":")[1]}/topic/${s.ledger_topic}`; $("foot").append(" · ", a); }
 }
 draw(); setInterval(draw, 5000);
 </script>
