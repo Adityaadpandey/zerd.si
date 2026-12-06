@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Starts the agent. See .env.example for the settings.
+import { slackNotifier } from "./notify.mjs";
 import { readFileSync } from "node:fs";
 import { createApp } from "./app.mjs";
 import { openStore } from "./store.mjs";
@@ -53,7 +54,7 @@ const refund = env.PAYWALL === "off" ? undefined : async ({ agent, to, tinybar }
 };
 
 const app = createApp({
-  fleet, store, paywall, fuel, refund, hbarUsd, network, fallbackCost: env.FALLBACK_COST_HBAR ? Number(env.FALLBACK_COST_HBAR) * 1e8 : undefined,
+  fleet, store, paywall, fuel, refund, notify: slackNotifier(env.SLACK_WEBHOOK_URL), hbarUsd, network, fallbackCost: env.FALLBACK_COST_HBAR ? Number(env.FALLBACK_COST_HBAR) * 1e8 : undefined,
   runJob: (job) => runJob({ ...job, publish, localCopies, ghToken: env.GH_TOKEN, model: env.ZERD_MODEL, maxMinutes: Number(env.MAX_MINUTES ?? 8), bin: env.ZERD_BIN ?? "zerd", maxCostUsd: Number(env.MAX_JOB_USD ?? 0.15) }),
 });
 const port = Number(env.PORT ?? 4021);

@@ -9,7 +9,7 @@ import { validRepo, validScope } from "./jobs.mjs";
 
 /// `paywall` is the x402 middleware (or a pass-through in local dev), `runJob` does the work. Both are injected so
 /// the whole paid flow can be tested without Hedera or a model.
-export function createApp({ fleet, store, runJob, paywall, fuel, refund, fallbackCost, hbarUsd, network = "hedera:testnet", maxJobs = 2, reserveRate = 0.1 }) {
+export function createApp({ fleet, store, runJob, paywall, fuel, refund, notify = async () => {}, fallbackCost, hbarUsd, network = "hedera:testnet", maxJobs = 2, reserveRate = 0.1 }) {
   const app = express();
   app.use(express.json({ limit: "20kb" }));
   let running = 0;
@@ -39,7 +39,7 @@ export function createApp({ fleet, store, runJob, paywall, fuel, refund, fallbac
   const jobs = new Map();
   const jobView = (j) => ({
     job_id: j.id, status: j.status, agent: j.agent, ens: j.ens, repo: j.repo, issue: j.issue, paid_hbar: hbar(j.quoted), paid_tx: j.paid_tx ?? null,
-    ...(j.status === "running" ? {} : { findings: j.findings, pr_url: j.pr_url, error: j.error, receipt: j.receipt, refund_tx: j.refund_tx ?? null, refunded_hbar: j.refund_tx || j.refunded ? hbar(j.quoted) : 0 }),
+    ...(j.status === "running" ? {} : { attack: j.attack ?? null, findings: j.findings, pr_url: j.pr_url, error: j.error, receipt: j.receipt, refund_tx: j.refund_tx ?? null, refunded_hbar: j.refund_tx || j.refunded ? hbar(j.quoted) : 0 }),
   });
 
   app.post("/a/:name", (req, res) => {
@@ -54,6 +54,7 @@ export function createApp({ fleet, store, runJob, paywall, fuel, refund, fallbac
       job.paid_tx = tx;
       job.payer = payerOf(header);
       store.add({ agent: a.name, kind: "revenue", tinybar: job.quoted, tx, note: job.repo });
+      notify(`:money_with_wings: *${a.ens}* was hired for ${job.repo}${job.issue ? ` #${job.issue}` : ""} and paid ${hbar(job.quoted)} HBAR (tx ${tx})`);
       work(a, job).catch((e) => { job.status = "failed"; job.error = String(e.message ?? e); }).finally(() => { running -= 1; });
     });
     res.status(202).json({ job_id: job.id, status_url: `/jobs/${job.id}`, agent: a.name, ens: a.ens, price_hbar: hbar(job.quoted) });
@@ -96,9 +97,12 @@ export function createApp({ fleet, store, runJob, paywall, fuel, refund, fallbac
         if (tx) { store.add({ agent: a.name, kind: "refund", tinybar: job.quoted, tx, note: failed }); job.refund_tx = tx; }
       }
     } else {
-      job.findings = r.summary; job.pr_url = r.pr_url; job.receipt = r.receipt;
+      job.findings = r.summary; job.pr_url = r.pr_url; job.receipt = r.receipt; job.attack = r.attack ?? null;
     }
     job.status = failed ? "failed" : "done";
+    notify(failed
+      ? `:x: *${a.ens}* could not finish ${job.repo}${job.issue ? ` #${job.issue}` : ""}: ${failed}. ${job.refund_tx || job.refunded ? `Refunded ${hbar(job.quoted)} HBAR.` : ""}`
+      : `:white_check_mark: *${a.ens}* finished ${job.repo}${job.issue ? ` #${job.issue}` : ""}${r.pr_url ? `: ${r.pr_url}` : ""}${r.attack?.ran ? `\nAdversarial reviewer: ${r.attack.verdict === "holds" ? "the fix holds" : "the fix does NOT hold"}. ${r.attack.conclusion}` : ""}`);
     for (const name of toRetire(view())) store.retire(name, "net loss over its recent jobs");
   }
 

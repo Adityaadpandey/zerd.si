@@ -85,3 +85,15 @@ test("only the fix agent takes an issue number, and a scope cannot climb out of 
   assert.equal((await s.post("/a/audit", { repo: "https://github.com/a/b", scope: "../etc" })).status, 400);
   s.close();
 });
+
+test("each stage of a job is announced to the team channel, and a failure says it was refunded", async () => {
+  const said = [];
+  const store = openStore(mkdtempSync(join(tmpdir(), "agent-test-")));
+  const server = createApp({ fleet, store, runJob: async () => ({ ok: false, reason: "no fix" }), paywall: devPaywall, hbarUsd: 0.2, notify: async (t) => said.push(t) }).listen(0);
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const { status_url } = await (await fetch(base + "/a/audit", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ repo: "https://github.com/a/b" }) })).json();
+  for (let i = 0; i < 100 && (await (await fetch(base + status_url)).json()).status === "running"; i++) await new Promise((r) => setTimeout(r, 20));
+  assert.match(said[0], /was hired/);
+  assert.match(said[1], /could not finish[\s\S]*Refunded/);
+  server.close();
+});
