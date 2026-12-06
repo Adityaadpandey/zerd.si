@@ -8,7 +8,7 @@ import { runJob } from "./jobs.mjs";
 import { buildPaywall } from "./paywall.mjs";
 import { fuelTanks } from "./fuel-client.mjs";
 import { payingFetch } from "./pay.mjs";
-import { makePublisher } from "./github.mjs";
+import { makePublisher, waitForPreview, comment, slugOf } from "./github.mjs";
 import { Client, Hbar, PrivateKey, TransferTransaction } from "@hashgraph/sdk";
 
 const env = process.env;
@@ -35,7 +35,7 @@ const fuel = env.FUEL_URL ? fuelTanks({
 }) : undefined;
 
 // pull requests are opened only in the repos listed here, with this token (a fine-grained token limited to them)
-const publish = env.GH_TOKEN && env.PUSH_REPOS ? makePublisher({ token: env.GH_TOKEN, allow: env.PUSH_REPOS.split(",").map((x) => x.trim()), base: env.PR_BASE }) : undefined;
+const publish = env.GH_TOKEN && env.PUSH_REPOS ? makePublisher({ token: env.GH_TOKEN, allow: env.PUSH_REPOS.split(",").map((x) => x.trim()), base: env.PR_BASE, ...(env.COMMIT_EMAIL ? { author: { name: env.COMMIT_NAME ?? "zerd agent", email: env.COMMIT_EMAIL } } : {}) }) : undefined;
 
 // private repos we run for ourselves: LOCAL_COPIES="https://github.com/me/app=/path/on/this/box,..."
 const localCopies = Object.fromEntries((env.LOCAL_COPIES ?? "").split(",").filter(Boolean).map((p) => p.split("=")));
@@ -54,7 +54,8 @@ const refund = env.PAYWALL === "off" ? undefined : async ({ agent, to, tinybar }
 };
 
 const app = createApp({
-  fleet, store, paywall, fuel, refund, notify: slackNotifier(env.SLACK_WEBHOOK_URL), hbarUsd, network, fallbackCost: env.FALLBACK_COST_HBAR ? Number(env.FALLBACK_COST_HBAR) * 1e8 : undefined,
+  fleet, store, paywall, fuel, refund, notify: slackNotifier(env.SLACK_WEBHOOK_URL),
+  preview: env.GH_TOKEN ? async ({ branch, number, repo }) => { const url = await waitForPreview({ slug: slugOf(repo), branch, token: env.GH_TOKEN }); if (url) await comment(slugOf(repo), number, `Live preview of this change: ${url}`, env.GH_TOKEN); return url; } : undefined, hbarUsd, network, fallbackCost: env.FALLBACK_COST_HBAR ? Number(env.FALLBACK_COST_HBAR) * 1e8 : undefined,
   runJob: (job) => runJob({ ...job, publish, localCopies, ghToken: env.GH_TOKEN, model: env.ZERD_MODEL, maxMinutes: Number(env.MAX_MINUTES ?? 8), bin: env.ZERD_BIN ?? "zerd", maxCostUsd: Number(env.MAX_JOB_USD ?? 0.15) }),
 });
 const port = Number(env.PORT ?? 4021);

@@ -43,14 +43,14 @@ const git = (args, cwd, env) => new Promise((resolve) => {
 
 /// Returns publish({dir, issue, receipt, slug}) -> {pr_url} or {error}. Only repos in `allow` are ever pushed to:
 /// the token is ours, and a stranger's repo URL must never make us push with it.
-export function makePublisher({ token, allow, base }) {
+export function makePublisher({ token, allow, base, author = { name: "zerd agent", email: "agent@zerd.dev" } }) {
   return async ({ dir, issue, receipt, slug, files, attack }) => {
     if (!allow.includes(slug)) return { error: "this repo is not on the list the agent may open pull requests in" };
     const branch = `zerd/issue-${issue.number}-${String(receipt.diff_sha256).slice(0, 7)}`;
     // the token travels as an env header, so it never appears in a process list or in .git/config
     const header = { GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "http.extraheader", GIT_CONFIG_VALUE_0: `Authorization: Basic ${Buffer.from(`x-access-token:${token}`).toString("base64")}` };
     // hooks off: a customer repo's own hooks must never run next to our token
-    const who = ["-c", "core.hooksPath=/dev/null", "-c", "user.name=zerd agent", "-c", "user.email=agent@zerd.dev"];
+    const who = ["-c", "core.hooksPath=/dev/null", "-c", `user.name=${author.name}`, "-c", `user.email=${author.email}`];
     // stage only what zerd says it changed: never a stray .env or cache
     const steps = { branch: [...who, "checkout", "-b", branch], stage: [...who, "add", "--", ...files], commit: [...who, "commit", "--no-verify", "-m", `Fix #${issue.number}: ${issue.title}`], push: [...who, "push", "--no-verify", `https://github.com/${slug}.git`, branch] };
     for (const [name, args] of Object.entries(steps)) {
@@ -62,7 +62,7 @@ export function makePublisher({ token, allow, base }) {
     const into = base ?? (await (await gh(token)(`/repos/${slug}`)).json()).default_branch;
     const pr = await gh(token)(`/repos/${slug}/pulls`, { method: "POST", body: JSON.stringify({ title: `Fix #${issue.number}: ${issue.title}`, head: branch, base: into, body: prBody({ issue, receipt, attack }) }) });
     const j = await pr.json();
-    return pr.ok ? { pr_url: j.html_url } : { error: `could not open the pull request (${pr.status}: ${j.message ?? ""} ${JSON.stringify(j.errors ?? "").slice(0, 160)})` };
+    return pr.ok ? { pr_url: j.html_url, number: j.number, branch } : { error: `could not open the pull request (${pr.status}: ${j.message ?? ""} ${JSON.stringify(j.errors ?? "").slice(0, 160)})` };
   };
 }
 
@@ -73,4 +73,19 @@ export const comment = (slug, number, body, token) => gh(token)(`/repos/${slug}/
 export async function labelled(slug, label, token) {
   const r = await gh(token)(`/repos/${slug}/issues?state=open&labels=${encodeURIComponent(label)}`);
   return r.ok ? (await r.json()).filter((i) => !i.pull_request) : [];
+}
+
+/// Vercel and friends deploy a preview for the PR branch a little after it is pushed. Waits for that deployment to turn
+/// green and returns its URL, or null if none appears in time (a repo with no previews, or a deployment that failed).
+export async function waitForPreview({ slug, branch, token, tries = 40, delayMs = 10_000, fetchImpl = fetch }) {
+  const api = (path) => fetchImpl("https://api.github.com" + path, { headers: { accept: "application/vnd.github+json", "user-agent": "zerd-agent", authorization: `Bearer ${token}` } }).then((r) => (r.ok ? r.json() : []));
+  for (let i = 0; i < tries; i++) {
+    for (const d of await api(`/repos/${slug}/deployments?ref=${encodeURIComponent(branch)}`)) {
+      const s = (await api(`/repos/${slug}/deployments/${d.id}/statuses`))[0];
+      if (s?.state === "success" && (s.environment_url || s.target_url)) return s.environment_url || s.target_url;
+      if (s?.state === "failure" || s?.state === "error") return null; // it failed: say nothing rather than link a broken page
+    }
+    await new Promise((r) => setTimeout(r, delayMs));
+  }
+  return null;
 }

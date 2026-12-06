@@ -1,0 +1,16 @@
+[
+  {
+    "name": "audit",
+    "ens": "audit.zerd.eth",
+    "kind": "audit",
+    "payTo": "0.0.11724982",
+    "description": "Reads your repo and lists real bugs, with a zerd receipt saying what was and was not verified"
+  },
+  {
+    "name": "fix",
+    "ens": "fix.zerd.eth",
+    "kind": "fix",
+    "payTo": "0.0.11724983",
+    "description": "Fixes the most serious bug it finds, runs your checks, and sends the receipt"
+  }
+]

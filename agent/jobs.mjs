@@ -78,7 +78,7 @@ export async function runJob({ kind, repo, scope, issue: issueNo, publish, local
     // a run that failed outright (no model, no key, crashed) is not a product: the customer is not charged for it
     if (receipt.status === "failed") return { ok: false, reason: receipt.status_note || "the run failed", receipt };
     // a fix for an issue becomes a pull request carrying the receipt and the reviewer's findings
-    let pr_url = null, pr_error = null, attackReport = null;
+    let pr_url = null, pr_error = null, attackReport = null, pr = null;
     // zerd may have committed its own work, so compare with the commit we started from, not just the working tree
     const diff = (await run("git", ["diff", "--name-only", base], { cwd: work, timeoutMs: 60_000 })).out;
     const fresh = (await run("git", ["ls-files", "--others", "--exclude-standard"], { cwd: work, timeoutMs: 60_000 })).out;
@@ -91,9 +91,9 @@ export async function runJob({ kind, repo, scope, issue: issueNo, publish, local
       const patch = (await run("git", ["diff", base, "--", ...files], { cwd: work, timeoutMs: 60_000 })).out;
       attackReport = await attack({ issue, diff: patch, fuel: { API_KEY: fuel.API_KEY, BASE_URL: fuel.BASE_URL }, model: attackModel ?? model });
       const r = await publish({ dir: work, issue, receipt, slug: slugOf(repo), files, attack: attackReport });
-      pr_url = r.pr_url ?? null; pr_error = r.error ?? null;
+      pr_url = r.pr_url ?? null; pr_error = r.error ?? null; pr = r;
     }
-    return { ok: true, summary: receipt.agent_summary ?? "", receipt, receiptText: text, attack: attackReport, pr_url, pr_error };
+    return { ok: true, summary: receipt.agent_summary ?? "", receipt, receiptText: text, attack: attackReport, pr_url, pr_error, pr_branch: pr?.branch, pr_number: pr?.number };
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

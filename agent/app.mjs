@@ -9,7 +9,7 @@ import { validRepo, validScope } from "./jobs.mjs";
 
 /// `paywall` is the x402 middleware (or a pass-through in local dev), `runJob` does the work. Both are injected so
 /// the whole paid flow can be tested without Hedera or a model.
-export function createApp({ fleet, store, runJob, paywall, fuel, refund, notify = async () => {}, fallbackCost, hbarUsd, network = "hedera:testnet", maxJobs = 2, reserveRate = 0.1 }) {
+export function createApp({ fleet, store, runJob, paywall, fuel, refund, notify = async () => {}, preview, fallbackCost, hbarUsd, network = "hedera:testnet", maxJobs = 2, reserveRate = 0.1 }) {
   const app = express();
   app.use(express.json({ limit: "20kb" }));
   let running = 0;
@@ -39,7 +39,7 @@ export function createApp({ fleet, store, runJob, paywall, fuel, refund, notify 
   const jobs = new Map();
   const jobView = (j) => ({
     job_id: j.id, status: j.status, agent: j.agent, ens: j.ens, repo: j.repo, issue: j.issue, paid_hbar: hbar(j.quoted), paid_tx: j.paid_tx ?? null,
-    ...(j.status === "running" ? {} : { attack: j.attack ?? null, findings: j.findings, pr_url: j.pr_url, error: j.error, receipt: j.receipt, refund_tx: j.refund_tx ?? null, refunded_hbar: j.refund_tx || j.refunded ? hbar(j.quoted) : 0 }),
+    ...(j.status === "running" ? {} : { attack: j.attack ?? null, preview_url: j.preview_url ?? null, findings: j.findings, pr_url: j.pr_url, error: j.error, receipt: j.receipt, refund_tx: j.refund_tx ?? null, refunded_hbar: j.refund_tx || j.refunded ? hbar(j.quoted) : 0 }),
   });
 
   app.post("/a/:name", (req, res) => {
@@ -103,6 +103,8 @@ export function createApp({ fleet, store, runJob, paywall, fuel, refund, notify 
     notify(failed
       ? `:x: *${a.ens}* could not finish ${job.repo}${job.issue ? ` #${job.issue}` : ""}: ${failed}. ${job.refund_tx || job.refunded ? `Refunded ${hbar(job.quoted)} HBAR.` : ""}`
       : `:white_check_mark: *${a.ens}* finished ${job.repo}${job.issue ? ` #${job.issue}` : ""}${r.pr_url ? `: ${r.pr_url}` : ""}${r.attack?.ran ? `\nAdversarial reviewer: ${r.attack.verdict === "holds" ? "the fix holds" : "the fix does NOT hold"}. ${r.attack.conclusion}` : ""}`);
+    // the preview takes a few minutes to build, so it is announced when ready instead of holding the job open
+    if (!failed && r.pr_url && preview) preview({ branch: r.pr_branch, number: r.pr_number, repo: job.repo }).then((url) => { if (url) { job.preview_url = url; notify(`:eyes: Live preview of the change: ${url}`); } }).catch(() => {});
     for (const name of toRetire(view())) store.retire(name, "net loss over its recent jobs");
   }
 

@@ -39,3 +39,10 @@ test("the PR keeps what was built and drops the agent's talk to its operator", a
   const s = "The request was explicit: leave changes uncommitted, so I'll leave the working tree as-is.\n\nWhat was built: a compare-and-delete in otp.service.ts.\n\nChanges are uncommitted in the working tree, as the request specified.\n\nReady to commit?";
   assert.equal(tidy(s), "What was built: a compare-and-delete in otp.service.ts.");
 });
+
+test("the preview link is returned once the deployment succeeds, and nothing is linked when it fails", async () => {
+  const { waitForPreview } = await import("./github.mjs");
+  const make = (state) => async (url) => ({ ok: true, json: async () => (url.includes("/statuses") ? [{ state, environment_url: "https://pr-390.vercel.app" }] : [{ id: 1 }]) });
+  assert.equal(await waitForPreview({ slug: "a/b", branch: "x", token: "t", tries: 2, delayMs: 1, fetchImpl: make("success") }), "https://pr-390.vercel.app");
+  assert.equal(await waitForPreview({ slug: "a/b", branch: "x", token: "t", tries: 2, delayMs: 1, fetchImpl: make("failure") }), null);
+});
