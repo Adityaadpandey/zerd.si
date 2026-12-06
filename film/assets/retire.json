@@ -1,0 +1,23 @@
+[
+  {
+    "job": 1,
+    "price": 0.83333333,
+    "cost": 60,
+    "net": -59.25,
+    "retired": false
+  },
+  {
+    "job": 2,
+    "price": 50,
+    "cost": 60,
+    "net": -74.25,
+    "retired": false
+  },
+  {
+    "job": 3,
+    "price": 50,
+    "cost": 60,
+    "net": -89.25,
+    "retired": true
+  }
+]

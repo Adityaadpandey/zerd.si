@@ -1,0 +1,1045 @@
+{
+  "ok": false,
+  "strict": false,
+  "browserSkipped": false,
+  "lint": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 7,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "timeline_track_too_dense",
+        "severity": "warning",
+        "message": "This HTML file has 6 timed elements. Smaller sub-compositions keep timelines easier to read, iterate on, and diff.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "/Users/aditya/Devlopment/mew-agent/film/compositions/s1.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move coherent scene groups into smaller .html files and mount them from the parent with data-composition-src so the timeline stays easier to inspect, revise, and validate."
+      },
+      {
+        "code": "timeline_track_too_dense",
+        "severity": "warning",
+        "message": "This HTML file has 4 timed elements. Smaller sub-compositions keep timelines easier to read, iterate on, and diff.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "/Users/aditya/Devlopment/mew-agent/film/compositions/s2.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move coherent scene groups into smaller .html files and mount them from the parent with data-composition-src so the timeline stays easier to inspect, revise, and validate."
+      },
+      {
+        "code": "timeline_track_too_dense",
+        "severity": "warning",
+        "message": "This HTML file has 8 timed elements. Smaller sub-compositions keep timelines easier to read, iterate on, and diff.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "/Users/aditya/Devlopment/mew-agent/film/compositions/s3.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move coherent scene groups into smaller .html files and mount them from the parent with data-composition-src so the timeline stays easier to inspect, revise, and validate."
+      },
+      {
+        "code": "timeline_track_too_dense",
+        "severity": "warning",
+        "message": "This HTML file has 5 timed elements. Smaller sub-compositions keep timelines easier to read, iterate on, and diff.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "/Users/aditya/Devlopment/mew-agent/film/compositions/s4.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move coherent scene groups into smaller .html files and mount them from the parent with data-composition-src so the timeline stays easier to inspect, revise, and validate."
+      },
+      {
+        "code": "timeline_track_too_dense",
+        "severity": "warning",
+        "message": "This HTML file has 7 timed elements. Smaller sub-compositions keep timelines easier to read, iterate on, and diff.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "/Users/aditya/Devlopment/mew-agent/film/compositions/s5.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move coherent scene groups into smaller .html files and mount them from the parent with data-composition-src so the timeline stays easier to inspect, revise, and validate."
+      },
+      {
+        "code": "timeline_track_too_dense",
+        "severity": "warning",
+        "message": "This HTML file has 4 timed elements. Smaller sub-compositions keep timelines easier to read, iterate on, and diff.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "/Users/aditya/Devlopment/mew-agent/film/compositions/s6.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move coherent scene groups into smaller .html files and mount them from the parent with data-composition-src so the timeline stays easier to inspect, revise, and validate."
+      },
+      {
+        "code": "studio_missing_editable_id",
+        "severity": "warning",
+        "message": "<div class=\"blk\" data-start=\"0\" data-track-index=\"0\"> has no id, so Studio cannot use a stable edit target for its timeline and canvas controls.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "/Users/aditya/Devlopment/mew-agent/film/compositions/s7.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Add a stable, human-readable id such as id=\"hero-title\" or id=\"scene-1-card\" to every timeline-visible element you want agents or Studio to edit."
+      }
+    ],
+    "filesScanned": 8
+  },
+  "runtime": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "layout": {
+    "ok": false,
+    "errorCount": 1,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "content_overlap",
+        "severity": "error",
+        "time": 79.505,
+        "selector": "#s5-b > div:nth-of-type(1)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 120,
+          "top": 361,
+          "right": 1263.61,
+          "bottom": 719,
+          "width": 1143.61,
+          "height": 358
+        },
+        "containerSelector": "#s5-b2 > table:nth-of-type(1) > tbody:nth-of-type(1) > tr:nth-of-type(4) > td:nth-of-type(1)",
+        "text": "IT EARNS. IT SPENDS. IT KEEPS BOOKS.",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply. Decoration nobody needs to read can take data-layout-ignore.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/s5.html",
+        "bbox": {
+          "x": 120,
+          "y": 361,
+          "width": 1143.61,
+          "height": 358
+        },
+        "firstSeen": 79.505,
+        "lastSeen": 81.476,
+        "occurrences": 4,
+        "heldMs": 1971.0000000000036,
+        "times": [
+          79.505,
+          80.162,
+          80.819,
+          81.476
+        ]
+      }
+    ],
+    "duration": 116.3,
+    "samples": [
+      6.461,
+      19.383,
+      32.306,
+      45.228,
+      58.15,
+      71.072,
+      83.994,
+      96.917,
+      109.839
+    ],
+    "transitionSamples": [],
+    "transitionSamplesDropped": 0,
+    "tolerance": 2,
+    "totalIssueCount": 1,
+    "truncated": false,
+    "faceCheck": {
+      "ran": true,
+      "candidates": 0,
+      "faces": 0
+    }
+  },
+  "motion": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": false,
+    "samples": 0
+  },
+  "contrast": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": true,
+    "samples": [
+      6.461,
+      32.306,
+      58.15,
+      83.994,
+      109.839
+    ],
+    "checked": 21,
+    "passed": 21
+  },
+  "craft": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 12,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "first_frame_empty",
+        "severity": "warning",
+        "message": "Frame 0 shows only the background, and the first frame is the thumbnail on social players: have the title or key image already on screen at 0 s instead of entering from nothing; see references/review.md.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0
+      },
+      {
+        "code": "line_unread",
+        "severity": "warning",
+        "message": "\"114,445 tokens read for one audit · 16 model calls\" (9 words) is on screen 1.98 s (±0.01 s), under its 2.40 s floor: hold it about 0.5 s + 0.3 s a word (3.20 s here) before it leaves or changes; see references/motion.md.",
+        "text": "114,445 tokens read for one audit · 16 model calls",
+        "selector": "#s1-l1 > div:nth-of-type(2)",
+        "dataAttributes": {},
+        "sourceFile": "compositions/s1.html",
+        "bbox": {
+          "x": 120,
+          "y": 722.67,
+          "width": 1020.03,
+          "height": 45
+        },
+        "time": 0.534,
+        "words": 9,
+        "seconds": 1.978,
+        "floorSeconds": 2.4,
+        "measured": [
+          {
+            "time": 0,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 0.194,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 0.388,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 0.582,
+            "opacity": 0.9,
+            "heightPx": 45
+          },
+          {
+            "time": 0.777,
+            "opacity": 1,
+            "heightPx": 45
+          },
+          {
+            "time": 0.971,
+            "opacity": 1,
+            "heightPx": 45
+          },
+          {
+            "time": 1.165,
+            "opacity": 1,
+            "heightPx": 45
+          },
+          {
+            "time": 1.747,
+            "opacity": 1,
+            "heightPx": 45
+          },
+          {
+            "time": 1.942,
+            "opacity": 1,
+            "heightPx": 45
+          },
+          {
+            "time": 2.136,
+            "opacity": 1,
+            "heightPx": 45
+          },
+          {
+            "time": 2.33,
+            "opacity": 1,
+            "heightPx": 45
+          },
+          {
+            "time": 2.524,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 2.718,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 2.912,
+            "opacity": null,
+            "heightPx": null
+          }
+        ]
+      },
+      {
+        "code": "line_unread",
+        "severity": "warning",
+        "message": "\"retry 1 retry 2 retry 3 retry 4\" (8 words) is on screen 2.10 s (±0.01 s), under its 2.17 s floor: hold it about 0.5 s + 0.3 s a word (2.90 s here) before it leaves or changes; see references/motion.md.",
+        "text": "retry 1 retry 2 retry 3 retry 4",
+        "selector": "div.mono.mute",
+        "dataAttributes": {},
+        "sourceFile": "compositions/s1.html",
+        "bbox": {
+          "x": 120,
+          "y": 720.3,
+          "width": 754.81,
+          "height": 45
+        },
+        "time": 4.939,
+        "words": 8,
+        "seconds": 2.1,
+        "floorSeconds": 2.175,
+        "measured": [
+          {
+            "time": 4.466,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 4.66,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 4.854,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 5.048,
+            "opacity": 1,
+            "heightPx": 45
+          },
+          {
+            "time": 5.242,
+            "opacity": 1,
+            "heightPx": 45
+          },
+          {
+            "time": 5.436,
+            "opacity": 1,
+            "heightPx": 45
+          },
+          {
+            "time": 5.631,
+            "opacity": 1,
+            "heightPx": 45
+          },
+          {
+            "time": 6.407,
+            "opacity": 1,
+            "heightPx": 45
+          },
+          {
+            "time": 6.601,
+            "opacity": 1,
+            "heightPx": 45
+          },
+          {
+            "time": 6.795,
+            "opacity": 1,
+            "heightPx": 45
+          },
+          {
+            "time": 6.99,
+            "opacity": 1,
+            "heightPx": 45
+          },
+          {
+            "time": 7.184,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 7.378,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 7.572,
+            "opacity": null,
+            "heightPx": null
+          }
+        ]
+      },
+      {
+        "code": "line_unread",
+        "severity": "warning",
+        "message": "\"audit.zerd.eth 0.0.11724982 fix.zerd.eth 0.0.11724983 Hed...\" (10 words) is on screen 2.57 s (±0.01 s), under its 2.63 s floor: hold it about 0.5 s + 0.3 s a word (3.50 s here) before it leaves or changes; see references/motion.md.",
+        "text": "audit.zerd.eth 0.0.11724982 fix.zerd.eth 0.0.11724983 Hedera testnet",
+        "selector": "#s2-cap1",
+        "dataAttributes": {},
+        "sourceFile": "compositions/s2.html",
+        "bbox": {
+          "x": 148,
+          "y": 865,
+          "width": 950.4100000000001,
+          "height": 102
+        },
+        "time": 22.935,
+        "words": 10,
+        "seconds": 2.572,
+        "floorSeconds": 2.625,
+        "measured": [
+          {
+            "time": 22.522,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 22.716,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 22.911,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 23.105,
+            "opacity": 1,
+            "heightPx": 102
+          },
+          {
+            "time": 23.299,
+            "opacity": 1,
+            "heightPx": 102
+          },
+          {
+            "time": 23.493,
+            "opacity": 1,
+            "heightPx": 102
+          },
+          {
+            "time": 23.687,
+            "opacity": 1,
+            "heightPx": 102
+          },
+          {
+            "time": 24.852,
+            "opacity": 1,
+            "heightPx": 102
+          },
+          {
+            "time": 25.046,
+            "opacity": 1,
+            "heightPx": 102
+          },
+          {
+            "time": 25.24,
+            "opacity": 1,
+            "heightPx": 102
+          },
+          {
+            "time": 25.435,
+            "opacity": 1,
+            "heightPx": 102
+          },
+          {
+            "time": 25.629,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 25.823,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 26.017,
+            "opacity": null,
+            "heightPx": null
+          }
+        ]
+      },
+      {
+        "code": "line_unread",
+        "severity": "warning",
+        "message": "\"If the user asks for a new OTP between those two calls, t...\" (35 words) is on screen 8.17 s (±0.01 s), under its 8.25 s floor: hold it about 0.5 s + 0.3 s a word (11.00 s here) before it leaves or changes; see references/motion.md.",
+        "text": "If the user asks for a new OTP between those two calls, the new code is written, and then our cleanup deletes it. The user receives a valid OTP that can no longer be verified.",
+        "selector": "div.body",
+        "dataAttributes": {},
+        "sourceFile": "compositions/s3.html",
+        "bbox": {
+          "x": 120,
+          "y": 579.18,
+          "width": 1448.41,
+          "height": 147
+        },
+        "time": 32.169,
+        "words": 35,
+        "seconds": 8.167,
+        "floorSeconds": 8.25,
+        "measured": [
+          {
+            "time": 31.648,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 31.842,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 32.036,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 32.23,
+            "opacity": 0.95,
+            "heightPx": 147
+          },
+          {
+            "time": 32.424,
+            "opacity": 1,
+            "heightPx": 147
+          },
+          {
+            "time": 32.618,
+            "opacity": 1,
+            "heightPx": 147
+          },
+          {
+            "time": 32.813,
+            "opacity": 1,
+            "heightPx": 147
+          },
+          {
+            "time": 39.608,
+            "opacity": 1,
+            "heightPx": 147
+          },
+          {
+            "time": 39.802,
+            "opacity": 1,
+            "heightPx": 147
+          },
+          {
+            "time": 39.996,
+            "opacity": 1,
+            "heightPx": 147
+          },
+          {
+            "time": 40.19,
+            "opacity": 1,
+            "heightPx": 147
+          },
+          {
+            "time": 40.385,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 40.579,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 40.773,
+            "opacity": null,
+            "heightPx": null
+          }
+        ]
+      },
+      {
+        "code": "dead_stretch",
+        "severity": "warning",
+        "message": "Nothing on screen changes for 4.08 s (32.42–36.50 s): start the next move within 3 s, or put data-hold on the element whose stillness is deliberate; see references/motion.md.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 32.424,
+        "seconds": 4.078,
+        "floorSeconds": 3,
+        "until": 36.502
+      },
+      {
+        "code": "dead_stretch",
+        "severity": "warning",
+        "message": "Nothing on screen changes for 3.30 s (36.89–40.19 s): start the next move within 3 s, or put data-hold on the element whose stillness is deliberate; see references/motion.md.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 36.89,
+        "seconds": 3.3,
+        "floorSeconds": 3,
+        "until": 40.19
+      },
+      {
+        "code": "line_unread",
+        "severity": "warning",
+        "message": "\"Hiring the zerd fix agent for this issue (spend cap appli...\" (17 words) is on screen 2.96 s (±0.01 s), under its 4.20 s floor: hold it about 0.5 s + 0.3 s a word (5.60 s here) before it leaves or changes; see references/motion.md.",
+        "text": "Hiring the zerd fix agent for this issue (spend cap applies). I'll post the pull request here.",
+        "selector": "div.panel > div:nth-of-type(1)",
+        "dataAttributes": {},
+        "sourceFile": "compositions/s3.html",
+        "bbox": {
+          "x": 170,
+          "y": 474.05,
+          "width": 1346.41,
+          "height": 119.58999999999997
+        },
+        "time": 41.744,
+        "words": 17,
+        "seconds": 2.96,
+        "floorSeconds": 4.2,
+        "measured": [
+          {
+            "time": 41.161,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 41.355,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 41.55,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 41.744,
+            "opacity": 0.83,
+            "heightPx": 120
+          },
+          {
+            "time": 41.938,
+            "opacity": 1,
+            "heightPx": 120
+          },
+          {
+            "time": 42.132,
+            "opacity": 1,
+            "heightPx": 120
+          },
+          {
+            "time": 42.326,
+            "opacity": 1,
+            "heightPx": 120
+          },
+          {
+            "time": 44.074,
+            "opacity": 1,
+            "heightPx": 120
+          },
+          {
+            "time": 44.268,
+            "opacity": 1,
+            "heightPx": 120
+          },
+          {
+            "time": 44.462,
+            "opacity": 1,
+            "heightPx": 120
+          },
+          {
+            "time": 44.656,
+            "opacity": 1,
+            "heightPx": 120
+          },
+          {
+            "time": 44.85,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 45.044,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 45.239,
+            "opacity": null,
+            "heightPx": null
+          }
+        ]
+      },
+      {
+        "code": "line_unread",
+        "severity": "warning",
+        "message": "\"25 HBAR fix.zerd.eth → fuel gateway 0.0.11724984 (ours) S...\" (19 words) is on screen 4.43 s (±0.01 s), under its 4.65 s floor: hold it about 0.5 s + 0.3 s a word (6.20 s here) before it leaves or changes; see references/motion.md.",
+        "text": "25 HBAR fix.zerd.eth → fuel gateway 0.0.11724984 (ours) SUCCESS 0.0.7162784@1796516116.712494688 · prepaid inference, $0.75 metered for this job",
+        "selector": "#s3-f2",
+        "dataAttributes": {},
+        "sourceFile": "compositions/s3.html",
+        "bbox": {
+          "x": 120,
+          "y": 556.17,
+          "width": 1476,
+          "height": 96.38999999999999
+        },
+        "time": 47.144,
+        "words": 19,
+        "seconds": 4.43,
+        "floorSeconds": 4.65,
+        "measured": [
+          {
+            "time": 46.598,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 46.792,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 46.986,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 47.18,
+            "opacity": 0.9,
+            "heightPx": 96
+          },
+          {
+            "time": 47.374,
+            "opacity": 1,
+            "heightPx": 96
+          },
+          {
+            "time": 47.568,
+            "opacity": 1,
+            "heightPx": 96
+          },
+          {
+            "time": 47.763,
+            "opacity": 1,
+            "heightPx": 96
+          },
+          {
+            "time": 50.869,
+            "opacity": 1,
+            "heightPx": 96
+          },
+          {
+            "time": 51.063,
+            "opacity": 1,
+            "heightPx": 96
+          },
+          {
+            "time": 51.257,
+            "opacity": 1,
+            "heightPx": 96
+          },
+          {
+            "time": 51.452,
+            "opacity": 1,
+            "heightPx": 96
+          },
+          {
+            "time": 51.646,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 51.84,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 52.034,
+            "opacity": null,
+            "heightPx": null
+          }
+        ]
+      },
+      {
+        "code": "line_unread",
+        "severity": "warning",
+        "message": "\"46 model calls 394 s · tsc PASSED biome PASSED\" (9 words) is on screen 2.33 s (±0.01 s), under its 2.40 s floor: hold it about 0.5 s + 0.3 s a word (3.20 s here) before it leaves or changes; see references/motion.md.",
+        "text": "46 model calls 394 s · tsc PASSED biome PASSED",
+        "selector": "#s3-f3",
+        "dataAttributes": {},
+        "sourceFile": "compositions/s3.html",
+        "bbox": {
+          "x": 120,
+          "y": 700.99,
+          "width": 1080.02,
+          "height": 48
+        },
+        "time": 49.243,
+        "words": 9,
+        "seconds": 2.33,
+        "floorSeconds": 2.4,
+        "measured": [
+          {
+            "time": 48.733,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 48.928,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 49.122,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 49.316,
+            "opacity": 0.98,
+            "heightPx": 48
+          },
+          {
+            "time": 49.51,
+            "opacity": 1,
+            "heightPx": 48
+          },
+          {
+            "time": 49.704,
+            "opacity": 1,
+            "heightPx": 48
+          },
+          {
+            "time": 49.898,
+            "opacity": 1,
+            "heightPx": 48
+          },
+          {
+            "time": 50.869,
+            "opacity": 1,
+            "heightPx": 48
+          },
+          {
+            "time": 51.063,
+            "opacity": 1,
+            "heightPx": 48
+          },
+          {
+            "time": 51.257,
+            "opacity": 1,
+            "heightPx": 48
+          },
+          {
+            "time": 51.452,
+            "opacity": 1,
+            "heightPx": 48
+          },
+          {
+            "time": 51.646,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 51.84,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 52.034,
+            "opacity": null,
+            "heightPx": null
+          }
+        ]
+      },
+      {
+        "code": "line_unread",
+        "severity": "warning",
+        "message": "\"net -89.25 HBAR after 3 jobs · stand-in run, real rule\" (11 words) is on screen 1.33 s (±0.01 s), under its 2.85 s floor: hold it about 0.5 s + 0.3 s a word (3.80 s here) before it leaves or changes; see references/motion.md.",
+        "text": "net -89.25 HBAR after 3 jobs · stand-in run, real rule",
+        "selector": "#s5-e > div:nth-of-type(3)",
+        "dataAttributes": {},
+        "sourceFile": "compositions/s5.html",
+        "bbox": {
+          "x": 120,
+          "y": 713.87,
+          "width": 972,
+          "height": 40
+        },
+        "time": 86.533,
+        "words": 11,
+        "seconds": 1.335,
+        "floorSeconds": 2.85,
+        "measured": [
+          {
+            "time": 86.012,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 86.206,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 86.4,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 86.594,
+            "opacity": 0.9,
+            "heightPx": 40
+          },
+          {
+            "time": 86.788,
+            "opacity": 1,
+            "heightPx": 40
+          },
+          {
+            "time": 86.982,
+            "opacity": 1,
+            "heightPx": 40
+          },
+          {
+            "time": 87.176,
+            "opacity": 1,
+            "heightPx": 40
+          },
+          {
+            "time": 87.371,
+            "opacity": 1,
+            "heightPx": 40
+          },
+          {
+            "time": 87.565,
+            "opacity": 1,
+            "heightPx": 40
+          },
+          {
+            "time": 87.759,
+            "opacity": 1,
+            "heightPx": 40
+          },
+          {
+            "time": 87.953,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 88.147,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 88.341,
+            "opacity": null,
+            "heightPx": null
+          }
+        ]
+      },
+      {
+        "code": "dead_stretch",
+        "severity": "warning",
+        "message": "Nothing on screen changes for 6.02 s (88.15–94.17 s): start the next move within 3 s, or put data-hold on the element whose stillness is deliberate; see references/motion.md.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 88.147,
+        "seconds": 6.019,
+        "floorSeconds": 3,
+        "until": 94.166
+      }
+    ],
+    "enabled": true,
+    "step": 0.19400000000000261,
+    "samples": 599
+  },
+  "audio": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "hdr": {
+    "autoPromotion": null,
+    "inspection": "available"
+  },
+  "snapshots": {
+    "enabled": false,
+    "files": [],
+    "times": [],
+    "findingFiles": []
+  }
+}
