@@ -9,7 +9,7 @@ import { validRepo, validScope } from "./jobs.mjs";
 
 /// `paywall` is the x402 middleware (or a pass-through in local dev), `runJob` does the work. Both are injected so
 /// the whole paid flow can be tested without Hedera or a model.
-export function createApp({ fleet, store, runJob, paywall, fuel, refund, notify = async () => {}, preview, fallbackCost, hbarUsd, network = "hedera:testnet", maxJobs = 2, reserveRate = 0.1 }) {
+export function createApp({ fleet, store, runJob, paywall, fuel, refund, whoIs, ledgerTopicId, notify = async () => {}, preview, fallbackCost, hbarUsd, network = "hedera:testnet", maxJobs = 2, reserveRate = 0.1 }) {
   const app = express();
   app.use(express.json({ limit: "20kb" }));
   let running = 0;
@@ -114,10 +114,18 @@ export function createApp({ fleet, store, runJob, paywall, fuel, refund, notify 
       network,
       hbar_usd: hbarUsd,
       paywall: paywall.devMode ? "off (local dev)" : "x402",
+      ledger_topic: ledgerTopicId ?? null,
       fleet: fleet.map((a) => ({ ...a, retired: store.isRetired(a.name), price_hbar: hbar(priceOf(a.name)), books: all[a.name] ?? null })),
       totals: totals(all),
       recent: store.entries().slice(-40).reverse(),
     });
+  });
+
+  // Each agent's identity read live from ENS, so the name on screen is the one the chain resolves.
+  // Example: GET /api/ens -> [{agent: "fix", name: "fix.zerdsi.eth", address: "0xAb..", context: "...", endpoint: "..."}]
+  app.get("/api/ens", async (_req, res) => {
+    if (!whoIs) return res.status(501).json({ error: "ENS lookup is not set up" });
+    res.json(await Promise.all(fleet.map(async (a) => ({ agent: a.name, ...(await whoIs(a.ens).catch((e) => ({ name: a.ens, address: null, error: e.message }))) }))));
   });
 
   const page = readFileSync(new URL("./public/index.html", import.meta.url), "utf8");

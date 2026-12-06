@@ -8,13 +8,18 @@ import { runJob } from "./jobs.mjs";
 import { buildPaywall } from "./paywall.mjs";
 import { fuelTanks } from "./fuel-client.mjs";
 import { payingFetch } from "./pay.mjs";
+import { ledgerPublisher } from "./hcs.mjs";
+import { ensClient, whoIs } from "./ens.mjs";
 import { makePublisher, waitForPreview, comment, slugOf } from "./github.mjs";
 import { Client, Hbar, PrivateKey, TransferTransaction } from "@hashgraph/sdk";
 
 const env = process.env;
 const fleet = JSON.parse(readFileSync(env.FLEET ?? new URL("./fleet.json", import.meta.url), "utf8"));
-const store = openStore(env.DATA_DIR ?? new URL("./data/", import.meta.url).pathname);
 const network = env.HEDERA_NETWORK ?? "hedera:testnet";
+// with LEDGER_TOPIC_ID set, every ledger line is also posted to that Hedera topic (the books anyone can audit)
+const onAdd = env.LEDGER_TOPIC_ID ? ledgerPublisher({ topicId: env.LEDGER_TOPIC_ID, network, accountId: env.LEDGER_ACCOUNT_ID, key: env.LEDGER_KEY }) : undefined;
+const store = openStore(env.DATA_DIR ?? new URL("./data/", import.meta.url).pathname, onAdd);
+const ens = ensClient({ network: network.endsWith("mainnet") ? "mainnet" : "sepolia", rpcUrl: env.ENS_RPC_URL });
 const hbarUsd = Number(env.HBAR_USD ?? 0.2); // set this to the real HBAR price: it converts inference dollars into HBAR on the books
 
 let paywall;
@@ -54,7 +59,7 @@ const refund = env.PAYWALL === "off" ? undefined : async ({ agent, to, tinybar }
 };
 
 const app = createApp({
-  fleet, store, paywall, fuel, refund, notify: slackNotifier(env.SLACK_WEBHOOK_URL),
+  fleet, store, paywall, fuel, refund, whoIs: (name) => whoIs(ens, name), ledgerTopicId: env.LEDGER_TOPIC_ID, notify: slackNotifier(env.SLACK_WEBHOOK_URL),
   preview: env.GH_TOKEN ? async ({ branch, number, repo }) => { const url = await waitForPreview({ slug: slugOf(repo), branch, token: env.GH_TOKEN }); if (url) await comment(slugOf(repo), number, `Live preview of this change: ${url}`, env.GH_TOKEN); return url; } : undefined, hbarUsd, network, fallbackCost: env.FALLBACK_COST_HBAR ? Number(env.FALLBACK_COST_HBAR) * 1e8 : undefined,
   runJob: (job) => runJob({ ...job, publish, localCopies, ghToken: env.GH_TOKEN, model: env.ZERD_MODEL, maxMinutes: Number(env.MAX_MINUTES ?? 8), bin: env.ZERD_BIN ?? "zerd", maxCostUsd: Number(env.MAX_JOB_USD ?? 0.15) }),
 });
