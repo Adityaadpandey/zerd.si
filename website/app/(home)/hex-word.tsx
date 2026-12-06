@@ -6,7 +6,7 @@ import { useEffect, useRef } from "react";
 // a shape. Now the scramble runs for a moment and then the real word fades in over it, so the
 // wordmark is always legible and the effect still reads as the film.
 const CHARS = "01xX>$1011abcdef";
-const BLUE = "#ffd60a";
+const BLUE = "#2f6bff";
 
 export default function HexWord({ text = "zerd" }: { text?: string }) {
   const box = useRef<HTMLDivElement>(null);
