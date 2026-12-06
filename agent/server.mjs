@@ -14,6 +14,11 @@ import { makePublisher, waitForPreview, comment, slugOf } from "./github.mjs";
 import { Client, Hbar, PrivateKey, TransferTransaction } from "@hashgraph/sdk";
 
 const env = process.env;
+// Fail closed: a hired agent runs customers' repo code, so a public server must say which repos it accepts.
+if (!env.ALLOWED_REPOS && env.ALLOW_ANY_REPO !== "1" && env.PAYWALL !== "off") {
+  console.error("set ALLOWED_REPOS=owner/repo,owner/repo2 (the repos this server will work on). To accept any repo anyway, set ALLOW_ANY_REPO=1.");
+  process.exit(1);
+}
 const fleet = JSON.parse(readFileSync(env.FLEET ?? new URL("./fleet.json", import.meta.url), "utf8"));
 const network = env.HEDERA_NETWORK ?? "hedera:testnet";
 // with LEDGER_TOPIC_ID set, every ledger line is also posted to that Hedera topic (the books anyone can audit)
@@ -59,7 +64,7 @@ const refund = env.PAYWALL === "off" ? undefined : async ({ agent, to, tinybar }
 };
 
 const app = createApp({
-  fleet, store, paywall, fuel, refund, whoIs: (name) => whoIs(ens, name), ledgerTopicId: env.LEDGER_TOPIC_ID, notify: slackNotifier(env.SLACK_WEBHOOK_URL),
+  allowRepos: env.ALLOWED_REPOS?.split(",").map((x) => x.trim().toLowerCase()).filter(Boolean), fleet, store, paywall, fuel, refund, whoIs: (name) => whoIs(ens, name), ledgerTopicId: env.LEDGER_TOPIC_ID, notify: slackNotifier(env.SLACK_WEBHOOK_URL),
   preview: env.GH_TOKEN ? async ({ branch, number, repo }) => { const url = await waitForPreview({ slug: slugOf(repo), branch, token: env.GH_TOKEN }); if (url) await comment(slugOf(repo), number, `Live preview of this change: ${url}`, env.GH_TOKEN); return url; } : undefined, hbarUsd, network, fallbackCost: env.FALLBACK_COST_HBAR ? Number(env.FALLBACK_COST_HBAR) * 1e8 : undefined,
   runJob: (job) => runJob({ ...job, publish, localCopies, ghToken: env.GH_TOKEN, model: env.ZERD_MODEL, maxMinutes: Number(env.MAX_MINUTES ?? 8), bin: env.ZERD_BIN ?? "zerd", maxCostUsd: Number(env.MAX_JOB_USD ?? 0.15) }),
 });

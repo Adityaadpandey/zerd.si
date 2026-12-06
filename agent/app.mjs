@@ -10,7 +10,7 @@ import { validRepo, validScope } from "./jobs.mjs";
 
 /// `paywall` is the x402 middleware (or a pass-through in local dev), `runJob` does the work. Both are injected so
 /// the whole paid flow can be tested without Hedera or a model.
-export function createApp({ fleet, store, runJob, paywall, fuel, refund, whoIs, ledgerTopicId, notify = async () => {}, preview, fallbackCost, hbarUsd, network = "hedera:testnet", maxJobs = 2, reserveRate = 0.1 }) {
+export function createApp({ allowRepos, fleet, store, runJob, paywall, fuel, refund, whoIs, ledgerTopicId, notify = async () => {}, preview, fallbackCost, hbarUsd, network = "hedera:testnet", maxJobs = 2, reserveRate = 0.1 }) {
   const app = express();
   app.use(express.json({ limit: "20kb" }));
   let running = 0;
@@ -25,6 +25,10 @@ export function createApp({ fleet, store, runJob, paywall, fuel, refund, whoIs, 
     if (!a) return res.status(404).json({ error: "no such agent" });
     if (store.isRetired(a.name)) return res.status(410).json({ error: `${a.name} was retired because it was losing money`, retired: true });
     if (!validRepo(req.body?.repo)) return res.status(400).json({ error: "send {\"repo\": \"https://github.com/<owner>/<repo>\"}" });
+    // A hired agent runs the repo's own install and test commands, which is code the customer chose. So on a shared
+    // server only repos on the approved list are accepted (before any payment). Example: ALLOWED_REPOS=a/b,c/d
+    if (allowRepos && !allowRepos.includes(req.body.repo.replace(/^https:\/\/github\.com\//, "").replace(/(\.git)?\/?$/, "").toLowerCase()))
+      return res.status(403).json({ error: "this server only works on approved repos. Ask the owner to add yours, or try zerd on your own machine: curl -fsSL https://www.zerd.si/install.sh | sh" });
     if (req.body.scope != null && !validScope(req.body.scope)) return res.status(400).json({ error: "\"scope\" is a folder inside the repo, like src/auth" });
     const n = req.body.issue;
     if (n != null && !(a.kind === "fix" && Number.isInteger(n) && n > 0)) return res.status(400).json({ error: "\"issue\" is a GitHub issue number, and only the fix agent takes one" });

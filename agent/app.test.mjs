@@ -110,3 +110,13 @@ test("the agent directory lists each live agent with a spec-shaped id, and drops
   assert.deepEqual((await get()).agents.map((a) => a.name), ["fix"]);
   server.close();
 });
+
+test("with an approved list, any other repo is refused before payment and with a way to try it locally", async () => {
+  const store = openStore(mkdtempSync(join(tmpdir(), "agent-test-")));
+  const server = createApp({ allowRepos: ["a/b"], fleet, store, runJob: okJob, paywall: devPaywall, hbarUsd: 0.2 }).listen(0);
+  const hire = (repo) => fetch(`http://127.0.0.1:${server.address().port}/a/audit`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ repo }) });
+  assert.equal((await hire("https://github.com/evil/repo")).status, 403);
+  assert.match((await (await hire("https://github.com/evil/repo")).json()).error, /install\.sh/);
+  assert.equal((await hire("https://github.com/A/B.git")).status, 202);
+  server.close();
+});
