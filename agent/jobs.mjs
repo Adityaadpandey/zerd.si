@@ -1,4 +1,5 @@
 // One paid job: take the customer's repo, let zerd work on it, hand back the findings and the signed-off receipt.
+import { attack } from "./attack.mjs";
 import { spawn } from "node:child_process";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -41,7 +42,7 @@ function run(cmd, args, { cwd, env, timeoutMs }) {
 /// A path inside the repo, e.g. "apps/server/src/services". Nothing that climbs out of it or starts with a dot.
 export const validScope = (s) => typeof s === "string" && /^[A-Za-z0-9_][A-Za-z0-9_./-]{0,200}$/.test(s) && !s.includes("..");
 
-export async function runJob({ kind, repo, scope, issue: issueNo, publish, localCopies = {}, ghToken, model, bin = "zerd", fuel = {}, maxMinutes = 8, maxCostUsd = 1 }) {
+export async function runJob({ kind, repo, scope, issue: issueNo, publish, localCopies = {}, ghToken, model, attackModel, bin = "zerd", fuel = {}, maxMinutes = 8, maxCostUsd = 1 }) {
   if (!TASKS[kind]) return { ok: false, reason: `unknown job kind ${kind}` };
   if (!validRepo(repo)) return { ok: false, reason: "only public https://github.com/<owner>/<repo> repos are accepted" };
   const dir = await mkdtemp(join(tmpdir(), "zerd-job-"));
@@ -77,7 +78,7 @@ export async function runJob({ kind, repo, scope, issue: issueNo, publish, local
     // a run that failed outright (no model, no key, crashed) is not a product: the customer is not charged for it
     if (receipt.status === "failed") return { ok: false, reason: receipt.status_note || "the run failed", receipt };
     // a fix for an issue becomes a pull request carrying the receipt and the reviewer's findings
-    let pr_url = null, pr_error = null;
+    let pr_url = null, pr_error = null, attackReport = null;
     // zerd may have committed its own work, so compare with the commit we started from, not just the working tree
     const diff = (await run("git", ["diff", "--name-only", base], { cwd: work, timeoutMs: 60_000 })).out;
     const fresh = (await run("git", ["ls-files", "--others", "--exclude-standard"], { cwd: work, timeoutMs: 60_000 })).out;
@@ -86,10 +87,13 @@ export async function runJob({ kind, repo, scope, issue: issueNo, publish, local
     if (issue && publish && files.length > 0 && receipt.outcome !== "complete") {
       pr_error = `zerd did not reach a verified outcome (${receipt.outcome}), so no pull request was opened`;
     } else if (issue && publish && files.length > 0) {
-      const r = await publish({ dir: work, issue, receipt, slug: slugOf(repo), files });
+      // before the PR opens, a second model is paid to prove the fix is wrong: its verdict goes into the PR whatever it says
+      const patch = (await run("git", ["diff", base, "--", ...files], { cwd: work, timeoutMs: 60_000 })).out;
+      attackReport = await attack({ issue, diff: patch, fuel: { API_KEY: fuel.API_KEY, BASE_URL: fuel.BASE_URL }, model: attackModel ?? model });
+      const r = await publish({ dir: work, issue, receipt, slug: slugOf(repo), files, attack: attackReport });
       pr_url = r.pr_url ?? null; pr_error = r.error ?? null;
     }
-    return { ok: true, summary: receipt.agent_summary ?? "", receipt, receiptText: text, pr_url, pr_error };
+    return { ok: true, summary: receipt.agent_summary ?? "", receipt, receiptText: text, attack: attackReport, pr_url, pr_error };
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

@@ -33,3 +33,9 @@ test("zerd never sees our keys", () => {
   const e = cleanEnv({ API_KEY: "tank" });
   assert.equal(e.HEDERA_KEY, undefined); assert.equal(e.GH_TOKEN, undefined); assert.equal(e.API_KEY, "tank"); assert.ok(e.PATH);
 });
+
+test("the PR keeps what was built and drops the agent's talk to its operator", async () => {
+  const { tidy } = await import("./github.mjs");
+  const s = "The request was explicit: leave changes uncommitted, so I'll leave the working tree as-is.\n\nWhat was built: a compare-and-delete in otp.service.ts.\n\nChanges are uncommitted in the working tree, as the request specified.\n\nReady to commit?";
+  assert.equal(tidy(s), "What was built: a compare-and-delete in otp.service.ts.");
+});
