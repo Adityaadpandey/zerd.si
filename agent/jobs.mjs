@@ -15,7 +15,7 @@ export function validRepo(url) {
 /// What each sub-agent is hired to do. The customer's repo is data, never instructions (zerd quotes it as such).
 const TASKS = {
   audit: "Audit this repository for real correctness and security bugs. Do NOT modify, create or delete any file. Reply with a numbered list, one finding per line as `file:line | what is wrong | why it matters`. If there is nothing real, say `No findings`. Never pad the list.",
-  fix: "Find the most serious bug in this repository and fix it with the smallest change. Run the project's own checks if it has any. Explain what you changed.",
+  fix: "Find the most serious bug in this repository and fix it with the smallest change. Run the project's own checks if it has any. Leave your changes uncommitted. Explain what you changed.",
 };
 export const kinds = Object.keys(TASKS);
 
@@ -82,7 +82,10 @@ export async function runJob({ kind, repo, scope, issue: issueNo, publish, local
     const diff = (await run("git", ["diff", "--name-only", base], { cwd: work, timeoutMs: 60_000 })).out;
     const fresh = (await run("git", ["ls-files", "--others", "--exclude-standard"], { cwd: work, timeoutMs: 60_000 })).out;
     const files = [...new Set((diff + "\n" + fresh).split("\n").map((f) => f.trim()).filter(Boolean))];
-    if (issue && publish && files.length > 0) {
+    // a claim without proof is not delivered: only a run that zerd itself calls complete becomes a pull request
+    if (issue && publish && files.length > 0 && receipt.outcome !== "complete") {
+      pr_error = `zerd did not reach a verified outcome (${receipt.outcome}), so no pull request was opened`;
+    } else if (issue && publish && files.length > 0) {
       const r = await publish({ dir: work, issue, receipt, slug: slugOf(repo), files });
       pr_url = r.pr_url ?? null; pr_error = r.error ?? null;
     }
