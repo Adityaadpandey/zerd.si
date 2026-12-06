@@ -1,0 +1,75 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; background: #0a0a0a; color: #f2f0ea; font-family: "Archivo Black", sans-serif; overflow: hidden; }
+    .blk { position: absolute; left: 120px; right: 120px; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; }
+    .big { font-size: 170px; line-height: 0.95; letter-spacing: -0.02em; text-transform: uppercase; }
+    .lime { color: #d7ff3a; } .red { color: #ff4a3a; } .mute { color: #8d8b84; }
+    .mono { font-family: "JetBrains Mono", monospace; letter-spacing: 0; }
+    .tag { font-family: "JetBrains Mono", monospace; font-size: 30px; color: #8d8b84; margin-bottom: 34px; }
+    .title { font-size: 104px; line-height: 0.98; letter-spacing: -0.02em; max-width: 1500px; }
+    .body { font-family: "JetBrains Mono", monospace; font-size: 34px; line-height: 1.5; max-width: 1480px; margin-top: 44px; }
+    .stat { font-family: "JetBrains Mono", monospace; font-size: 32px; color: #8d8b84; margin-top: 56px; }
+    .panel { border: 2px solid #f2f0ea; padding: 40px 48px; }
+    .row { font-family: "JetBrains Mono", monospace; font-size: 36px; line-height: 1.4; border-top: 2px solid #f2f0ea; padding: 22px 0; }
+    .row b { font-weight: 700; }
+    .chip { display: inline-block; background: #d7ff3a; color: #0a0a0a; font-size: 150px; padding: 20px 64px; letter-spacing: -0.02em; align-self: flex-start; }
+    .small { font-size: 30px; color: #8d8b84; }
+  </style>
+  <div id="root" data-composition-id="s3" data-width="1920" data-height="1080">
+
+    <div id="s3-a" class="blk clip" data-start="0.3" data-duration="1.5" data-track-index="0"><div class="big">Let's fix<br>a bug.</div></div>
+
+    <div id="s3-b" class="blk clip" data-start="1.82" data-duration="8.2" data-track-index="0">
+      <div class="tag">ISSUE #387 &nbsp;·&nbsp; PRIVATE REPO &nbsp;·&nbsp; 9,234 FILES, ABOUT 758,000 LINES OF SOURCE</div>
+      <div class="title">cleanupFailedOtp can delete a newer OTP</div>
+      <div class="body">If the user asks for a new OTP between those two calls, the new code is written, and then our cleanup deletes it.</div>
+      <div class="stat lime" id="s3-nop">no prompt &nbsp;·&nbsp; no chat window &nbsp;·&nbsp; no copying code back and forth</div>
+    </div>
+
+    <div id="s3-d" class="blk clip" data-start="10.03" data-duration="1.35" data-track-index="0">
+      <div class="tag">LABEL ADDED</div>
+      <div class="chip">zerd-fix</div>
+    </div>
+
+    <div id="s3-e" class="blk clip" data-start="11.38" data-duration="3.0" data-track-index="0">
+      <div class="tag">THE MAINTAINER AGENT, COMMENTING ON #387</div>
+      <div class="panel" style="max-width:1560px">
+        <div class="mono" style="font-size:44px;line-height:1.4">Hiring the zerd fix agent for this issue (spend cap applies).</div>
+        <div class="mono lime" style="font-size:40px;margin-top:40px">402 Payment Required &nbsp;→&nbsp; 10 HBAR</div>
+      </div>
+    </div>
+
+    <div id="s3-f" class="blk clip" data-start="14.35" data-duration="6.9" data-track-index="0">
+      <div class="tag">HEDERA TESTNET &nbsp;·&nbsp; REAL TRANSACTIONS</div>
+      <div id="s3-f1" class="row"><b class="lime">10 HBAR</b> &nbsp;customer 0.0.11711062 → fix.zerd.eth 0.0.11724983 &nbsp;<span class="lime">SUCCESS</span><br><span class="small">0.0.7162784@1796516112.571896672</span></div>
+      <div id="s3-f2" class="row"><b class="lime">25 HBAR</b> &nbsp;fix.zerd.eth → fuel gateway 0.0.11724984 (ours) &nbsp;<span class="lime">SUCCESS</span><br><span class="small">0.0.7162784@1796516116.712494688</span></div>
+      <div id="s3-f3" class="row"><b>46 model calls</b> &nbsp;394 s &nbsp;·&nbsp; <span class="lime">tsc PASSED</span> &nbsp;<span class="lime">biome PASSED</span></div>
+    </div>
+
+    <div id="s3-g" class="blk clip" data-start="21.27" data-duration="2.55" data-track-index="0">
+      <div class="tag">INDEPENDENT REVIEW</div>
+      <div class="big">Verdict:<br><span class="lime">pass.</span></div>
+      <div class="stat">findings: 0</div>
+    </div>
+
+    <div id="s3-h" class="blk clip" data-start="23.82" data-duration="3.9" data-track-index="0">
+      <div class="tag">PULL REQUEST #390 &nbsp;·&nbsp; INTO stag</div>
+      <div class="title" style="font-size:88px">Fix #387: cleanupFailedOtp can delete a newer OTP</div>
+      <div class="stat" style="margin-top:40px"><span class="lime">4 files &nbsp;+86 −9</span> &nbsp;·&nbsp; zerd/issue-387-ae97240</div>
+      <div id="s3-h2" class="row" style="margin-top:44px">payment &nbsp;<span class="lime">0.0.7162784@1796516112.571896672</span></div>
+      <div id="s3-h3" class="row">receipt &nbsp;<span class="lime">ae972406b836…</span> &nbsp;on e700048dc8</div>
+    </div>
+
+    <div id="s3-i" class="blk clip" data-start="27.73" data-duration="2.27" data-track-index="0"><div class="big">You didn't<br>write a single<br><span class="lime">prompt.</span></div></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const pop = (id, at) => tl.fromTo(id, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.18, ease: "power4.out" }, at);
+    pop("#s3-a", 0.3); pop("#s3-b", 1.82); pop("#s3-d", 10.03); pop("#s3-e", 11.38); pop("#s3-f", 14.35); pop("#s3-g", 21.27); pop("#s3-h", 23.82); pop("#s3-i", 27.73);
+    tl.fromTo("#s3-nop", { opacity: 0 }, { opacity: 1, duration: 0.15 }, 6.3);
+    pop("#s3-f1", 14.5); pop("#s3-f2", 16.8); pop("#s3-f3", 18.6);
+    pop("#s3-h2", 25.2); pop("#s3-h3", 26.4);
+    tl.to("#s3-b", { scale: 1.03, transformOrigin: "0 50%", duration: 8, ease: "none" }, 1.95);
+    window.__timelines["s3"] = tl;
+  </script>
+</template>

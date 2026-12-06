@@ -1,0 +1,151 @@
+{
+  "files": [
+    {
+      "file": "GeistMono-VariableFont_wght-Cqzc4KB0.ttf",
+      "family": "Geist Mono",
+      "rawFamily": "Geist Mono",
+      "subfamily": "Regular",
+      "postscript": "GeistMono-Regular",
+      "weight": 400,
+      "style": "normal",
+      "variationAxes": [
+        "wght"
+      ],
+      "identified": true,
+      "isIcon": false
+    },
+    {
+      "file": "Inter-VariableFont_opsz_wght-c8O0ljhh.ttf",
+      "family": "Inter",
+      "rawFamily": "Inter",
+      "subfamily": "Regular",
+      "postscript": "Inter-Regular",
+      "weight": 400,
+      "style": "normal",
+      "variationAxes": [
+        "opsz",
+        "wght"
+      ],
+      "identified": true,
+      "isIcon": false
+    },
+    {
+      "file": "StyreneA-Black-Web-B4btGH71.woff2",
+      "family": ".",
+      "rawFamily": ".",
+      "subfamily": "",
+      "postscript": "",
+      "weight": 900,
+      "style": "normal",
+      "variationAxes": [],
+      "identified": true,
+      "isIcon": false
+    },
+    {
+      "file": "StyreneA-Black-Web-Bj_1M035.woff",
+      "family": ".",
+      "rawFamily": ".",
+      "subfamily": "",
+      "postscript": "",
+      "weight": 900,
+      "style": "normal",
+      "variationAxes": [],
+      "identified": true,
+      "isIcon": false
+    },
+    {
+      "file": "StyreneA-BlackItalic-Web-BukJer4y.woff2",
+      "family": ".",
+      "rawFamily": ".",
+      "subfamily": "",
+      "postscript": "",
+      "weight": 900,
+      "style": "italic",
+      "variationAxes": [],
+      "identified": true,
+      "isIcon": false
+    },
+    {
+      "file": "StyreneA-BlackItalic-Web-DK3lGnYI.woff",
+      "family": ".",
+      "rawFamily": ".",
+      "subfamily": "",
+      "postscript": "",
+      "weight": 900,
+      "style": "italic",
+      "variationAxes": [],
+      "identified": true,
+      "isIcon": false
+    },
+    {
+      "file": "StyreneA-BoldItalic-Web-B9cTNeZR.woff2",
+      "family": ".",
+      "rawFamily": ".",
+      "subfamily": "",
+      "postscript": "",
+      "weight": 700,
+      "style": "italic",
+      "variationAxes": [],
+      "identified": true,
+      "isIcon": false
+    },
+    {
+      "file": "StyreneA-BoldItalic-Web-LVaMES-H.woff",
+      "family": ".",
+      "rawFamily": ".",
+      "subfamily": "",
+      "postscript": "",
+      "weight": 700,
+      "style": "italic",
+      "variationAxes": [],
+      "identified": true,
+      "isIcon": false
+    }
+  ],
+  "families": [
+    {
+      "family": ".",
+      "weights": [
+        700,
+        900
+      ],
+      "variable": false,
+      "fileCount": 6,
+      "files": [
+        "StyreneA-Black-Web-B4btGH71.woff2",
+        "StyreneA-Black-Web-Bj_1M035.woff",
+        "StyreneA-BlackItalic-Web-BukJer4y.woff2",
+        "StyreneA-BlackItalic-Web-DK3lGnYI.woff",
+        "StyreneA-BoldItalic-Web-B9cTNeZR.woff2",
+        "StyreneA-BoldItalic-Web-LVaMES-H.woff"
+      ]
+    },
+    {
+      "family": "Geist Mono",
+      "weights": [
+        400
+      ],
+      "variable": true,
+      "fileCount": 1,
+      "files": [
+        "GeistMono-VariableFont_wght-Cqzc4KB0.ttf"
+      ]
+    },
+    {
+      "family": "Inter",
+      "weights": [
+        400
+      ],
+      "variable": true,
+      "fileCount": 1,
+      "files": [
+        "Inter-VariableFont_opsz_wght-c8O0ljhh.ttf"
+      ]
+    }
+  ],
+  "unidentified": [],
+  "meta": {
+    "generatedAt": "2026-12-05T22:44:06.439Z",
+    "tool": "fontkit"
+  }
+}

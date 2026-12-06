@@ -1,0 +1,36 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; background: #0a0a0a; color: #f2f0ea; font-family: "Archivo Black", sans-serif; overflow: hidden; }
+    .top { position: absolute; left: 120px; right: 120px; top: 70px; height: 330px; display: flex; flex-direction: column; justify-content: center; }
+    .big { font-size: 128px; line-height: 0.95; letter-spacing: -0.02em; text-transform: uppercase; }
+    .lime { color: #d7ff3a; } .red { color: #ff4a3a; } .mute { color: #8d8b84; }
+    .receipt { position: absolute; left: 120px; right: 120px; top: 450px; border: 2px solid #f2f0ea; padding: 26px 40px 10px; font-family: "JetBrains Mono", monospace; }
+    .hd { font-size: 28px; color: #8d8b84; padding-bottom: 18px; }
+    .r { display: flex; justify-content: space-between; font-size: 38px; border-top: 2px solid #f2f0ea; padding: 16px 0; }
+    .r span:last-child { font-weight: 700; }
+    .why { font-size: 28px; color: #8d8b84; font-weight: 400; }
+  </style>
+  <div id="root" data-composition-id="s4" data-width="1920" data-height="1080">
+    <div id="s4-a" class="top clip" data-start="0.3" data-duration="2.2" data-track-index="0"><div class="big mute">Other agents give you<br>an answer.</div></div>
+    <div id="s4-b" class="top clip" data-start="2.5" data-duration="1.7" data-track-index="0"><div class="big">zerd gives you<br><span class="lime">evidence.</span></div></div>
+    <div id="s4-c" class="top clip" data-start="9.37" data-duration="3.1" data-track-index="0"><div class="big">No blind trust.<br>No manufactured <span class="lime">confidence.</span></div></div>
+    <div id="s4-d" class="top clip" data-start="12.5" data-duration="3.0" data-track-index="0"><div class="big">Work you can<br><span class="lime">evaluate yourself.</span></div></div>
+
+    <div id="s4-rc" class="receipt clip" data-start="4.2" data-duration="11.3" data-track-index="1">
+      <div class="hd">ZERD RECEIPT &nbsp;·&nbsp; PR #390 &nbsp;·&nbsp; diff ae972406b836 &nbsp;·&nbsp; on e700048dc8</div>
+      <div id="s4-r1" class="r"><span>npx tsc --noEmit</span><span class="lime">PASSED</span></div>
+      <div id="s4-r2" class="r"><span>npx biome check (3 changed files)</span><span class="lime">PASSED</span></div>
+      <div id="s4-r3" class="r"><span>independent review</span><span class="lime">PASS · 0 findings</span></div>
+      <div id="s4-r4" class="r"><span>behavior on a real Redis <span class="why">(only a mock ran)</span></span><span class="red">NOT VERIFIED</span></div>
+      <div id="s4-r5" class="r"><span>production behavior <span class="why">(seeded local data only)</span></span><span class="red">NOT VERIFIED</span></div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const pop = (id, at) => tl.fromTo(id, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.18, ease: "power4.out" }, at);
+    pop("#s4-a", 0.3); pop("#s4-b", 2.5); pop("#s4-c", 9.37); pop("#s4-d", 12.5);
+    pop("#s4-rc", 4.2);
+    pop("#s4-r1", 4.5); pop("#s4-r2", 5.4); pop("#s4-r3", 6.4); pop("#s4-r4", 7.6); pop("#s4-r5", 8.3);
+    window.__timelines["s4"] = tl;
+  </script>
+</template>

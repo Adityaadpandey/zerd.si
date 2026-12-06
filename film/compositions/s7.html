@@ -1,0 +1,27 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; background: #0a0a0a; color: #f2f0ea; font-family: "Archivo Black", sans-serif; overflow: hidden; }
+    .blk { position: absolute; left: 120px; right: 120px; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; }
+    #s7-mark { font-size: 400px; line-height: 0.9; letter-spacing: -0.04em; }
+    #s7-mark span { color: #d7ff3a; }
+    #s7-line { font-size: 120px; line-height: 0.95; letter-spacing: -0.02em; text-transform: uppercase; margin-top: 30px; }
+    #s7-cta { margin-top: 70px; font-family: "Inter", sans-serif; font-weight: 900; font-size: 52px; background: #d7ff3a; color: #0a0a0a; padding: 28px 56px; align-self: flex-start; }
+    #s7-url { font-family: "JetBrains Mono", monospace; font-size: 40px; margin-top: 36px; color: #8d8b84; }
+  </style>
+  <div data-hf-id="hf-6yl5" id="root" data-composition-id="s7" data-width="1920" data-height="1080">
+    <div data-hf-studio-original-inline-translate="" style="translate: -120px 0px" data-hf-id="hf-fqd3" id="s7-blk" class="blk clip" data-start="0" data-duration="8" data-track-index="0">
+      <div data-hf-id="hf-1wk0" id="s7-mark">zerd<span data-hf-id="hf-iyzh">.</span></div>
+      <div data-hf-id="hf-n7ne" id="s7-line">Your next hire<br data-hf-id="hf-x5px">isn't human.</div>
+      <div data-hf-id="hf-4hic" id="s7-cta">Try the live demo ↗</div>
+      <div data-hf-id="hf-55py" id="s7-url">zerd.si</div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#s7-mark", { opacity: 0, scale: 0.94, transformOrigin: "0 50%" }, { opacity: 1, scale: 1, duration: 0.3, ease: "power4.out" }, 0.2);
+    tl.fromTo("#s7-line", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.25, ease: "power4.out" }, 1.0);
+    tl.fromTo("#s7-cta", { opacity: 0, x: -40 }, { opacity: 1, x: 0, duration: 0.25, ease: "power4.out" }, 4.2);
+    tl.fromTo("#s7-url", { opacity: 0 }, { opacity: 1, duration: 0.2 }, 4.5);
+    window.__timelines["s7"] = tl;
+  </script>
+</template>

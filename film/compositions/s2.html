@@ -1,0 +1,32 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; background: #0a0a0a; color: #f2f0ea; font-family: "Archivo Black", sans-serif; overflow: hidden; }
+    .blk { position: absolute; left: 120px; right: 120px; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; }
+    #s2-mark { font-size: 520px; line-height: 0.9; letter-spacing: -0.04em; }
+    #s2-mark span { color: #d7ff3a; }
+    .shot { position: absolute; inset: 0; overflow: hidden; background: #0e0e12; }
+    #s2-img { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 960px 420px; }
+    .cap { position: absolute; left: 120px; bottom: 90px; font-family: "JetBrains Mono", monospace; font-size: 36px; color: #f2f0ea; background: #0a0a0a; border: 2px solid #f2f0ea; padding: 18px 26px; line-height: 1.5; }
+    .lime { color: #d7ff3a; }
+    .big { font-size: 190px; line-height: 0.92; letter-spacing: -0.02em; text-transform: uppercase; }
+  </style>
+  <div id="root" data-composition-id="s2" data-width="1920" data-height="1080">
+    <div id="s2-a" class="blk clip" data-start="0.2" data-duration="1.9" data-track-index="0"><div id="s2-mark">zerd<span>.</span></div></div>
+    <div id="s2-b" class="shot clip" data-start="2.0" data-duration="6.0" data-track-index="0"><img id="s2-img" src="assets/dash-after.png" alt="The real zerd dashboard"></div>
+    <div id="s2-cap1" class="cap clip" data-start="5.4" data-duration="2.6" data-track-index="1">audit.zerd.eth &nbsp;0.0.11724982<br>fix.zerd.eth &nbsp;&nbsp;&nbsp;0.0.11724983 &nbsp;<span class="lime">Hedera testnet</span></div>
+    <div id="s2-c" class="blk clip" data-start="8.2" data-duration="4.6" data-track-index="0">
+      <div class="big" id="s2-c1">Job.</div><div class="big" id="s2-c2">Price.</div><div class="big lime" id="s2-c3">Proof.</div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const pop = (id, at) => tl.fromTo(id, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.18, ease: "power4.out" }, at);
+    pop("#s2-a", 0.2);
+    tl.fromTo("#s2-b", { opacity: 0 }, { opacity: 1, duration: 0.1 }, 2.0);
+    tl.fromTo("#s2-img", { scale: 1.0 }, { scale: 2.1, duration: 2.6, ease: "power3.inOut" }, 2.1);
+    tl.to("#s2-img", { scale: 2.1, y: -70, duration: 2.8, ease: "power2.inOut" }, 5.0);
+    pop("#s2-cap1", 5.4);
+    pop("#s2-c1", 8.25); pop("#s2-c2", 9.4); pop("#s2-c3", 10.6);
+    window.__timelines["s2"] = tl;
+  </script>
+</template>

@@ -1,0 +1,45 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; background: #0a0a0a; color: #f2f0ea; font-family: "Archivo Black", sans-serif; overflow: hidden; }
+    .blk { position: absolute; left: 120px; right: 120px; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; }
+    .big { font-size: 190px; line-height: 0.92; letter-spacing: -0.02em; text-transform: uppercase; }
+    .red { color: #ff4a3a; }
+    .lime { color: #d7ff3a; }
+    .mono { font-family: "JetBrains Mono", monospace; font-size: 34px; letter-spacing: 0; color: #f2f0ea; margin-top: 56px; line-height: 1.5; }
+    .mute { color: #8d8b84; }
+  </style>
+  <div id="root" data-composition-id="s1" data-width="1920" data-height="1080">
+    <div id="s1-l1" class="blk clip" data-start="0.5" data-duration="2.0" data-track-index="0">
+      <div class="big">Paying AI<br>to think.</div>
+      <div class="mono"><span id="s1-tok">0</span> <span class="mute">tokens read for one audit · 16 model calls</span></div>
+    </div>
+    <div id="s1-l2" class="blk clip" data-start="2.64" data-duration="1.95" data-track-index="0">
+      <div class="big">Paying it to<br>make <span class="red">mistakes.</span></div>
+    </div>
+    <div id="s1-l3" class="blk clip" data-start="4.88" data-duration="2.15" data-track-index="0">
+      <div class="big">Paying it to<br>fix them.</div>
+      <div class="mono mute">retry 1 &nbsp; retry 2 &nbsp; retry 3 &nbsp; retry 4</div>
+    </div>
+    <div id="s1-l4" class="blk clip" data-start="7.31" data-duration="3.0" data-track-index="0">
+      <div class="mono" style="font-size:64px;margin-top:0">&gt; Done. All tests pass.</div>
+      <div class="big" id="s1-chk" style="margin-top:70px">Did you<br>check?</div>
+    </div>
+    <div id="s1-l5" class="blk clip" data-start="11.0" data-duration="3.0" data-track-index="0">
+      <div class="big">You bought<br>intelligence.</div>
+      <div class="big red" id="s1-l5b" style="margin-top:40px">You still do<br>the work.</div>
+    </div>
+    <div id="s1-l6" class="blk clip" data-start="14.3" data-duration="3.2" data-track-index="0">
+      <div class="big">What if you<br>could <span class="lime">hire</span><br>an agent?</div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const pop = (id, at) => tl.fromTo(id, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.18, ease: "power4.out" }, at);
+    pop("#s1-l1", 0.5); pop("#s1-l2", 2.64); pop("#s1-l3", 4.88); pop("#s1-l4", 7.31); pop("#s1-l5", 11.0); pop("#s1-l6", 14.3);
+    const c = { v: 0 };
+    tl.to(c, { v: 840505, duration: 1.4, ease: "power2.out", onUpdate: () => { document.getElementById("s1-tok").textContent = Math.round(c.v).toLocaleString("en-US"); } }, 0.5);
+    tl.fromTo("#s1-chk", { opacity: 0 }, { opacity: 1, duration: 0.12 }, 8.9);
+    tl.fromTo("#s1-l5b", { opacity: 0 }, { opacity: 1, duration: 0.15, ease: "power4.out" }, 12.4);
+    window.__timelines["s1"] = tl;
+  </script>
+</template>

@@ -1,0 +1,209 @@
+{
+  "typography": [
+    {
+      "role": "link",
+      "fontFamily": "Inter",
+      "fontSize": "14px",
+      "fontWeight": "400",
+      "lineHeight": "21px",
+      "letterSpacing": "normal",
+      "color": "#050505",
+      "sampleText": ""
+    }
+  ],
+  "spacing": {
+    "observed": [
+      2,
+      4,
+      8,
+      12,
+      16,
+      20,
+      24,
+      32,
+      40
+    ],
+    "baseUnit": 4
+  },
+  "radius": [
+    "16px",
+    "24px",
+    "32px"
+  ],
+  "shadows": [],
+  "buttons": [
+    {
+      "label": "CONNECT WALLET",
+      "background": "#FF4D00",
+      "backgroundImage": "",
+      "backdropFilter": "",
+      "color": "#FFFFFF",
+      "padding": "0px 24px",
+      "borderRadius": "24px",
+      "border": "0px none rgb(255, 255, 255)",
+      "boxShadow": "none",
+      "fontSize": "14px",
+      "fontWeight": "500",
+      "height": "40px"
+    },
+    {
+      "label": "CONNECT WALLET",
+      "background": "transparent",
+      "backgroundImage": "",
+      "backdropFilter": "",
+      "color": "#FFFFFF",
+      "padding": "0px",
+      "borderRadius": "0px",
+      "border": "0px none rgb(255, 255, 255)",
+      "boxShadow": "none",
+      "fontSize": "14px",
+      "fontWeight": "500",
+      "height": "21px"
+    },
+    {
+      "label": "button",
+      "background": "#FF4D00",
+      "backgroundImage": "",
+      "backdropFilter": "",
+      "color": "#000000",
+      "padding": "0px",
+      "borderRadius": "24px",
+      "border": "0px solid rgb(0, 0, 0)",
+      "boxShadow": "none",
+      "fontSize": "14px",
+      "fontWeight": "400",
+      "height": "48px"
+    },
+    {
+      "label": "REJECT",
+      "background": "#EFEFEF",
+      "backgroundImage": "",
+      "backdropFilter": "",
+      "color": "#050505",
+      "padding": "0px 24px",
+      "borderRadius": "32px",
+      "border": "0px none rgb(5, 5, 5)",
+      "boxShadow": "none",
+      "fontSize": "14px",
+      "fontWeight": "500",
+      "height": "48px"
+    },
+    {
+      "label": "REJECT",
+      "background": "transparent",
+      "backgroundImage": "",
+      "backdropFilter": "",
+      "color": "#050505",
+      "padding": "0px",
+      "borderRadius": "0px",
+      "border": "0px none rgb(5, 5, 5)",
+      "boxShadow": "none",
+      "fontSize": "14px",
+      "fontWeight": "500",
+      "height": "21px"
+    },
+    {
+      "label": "ACCEPT",
+      "background": "#FF4D00",
+      "backgroundImage": "",
+      "backdropFilter": "",
+      "color": "#FFFFFF",
+      "padding": "0px 24px",
+      "borderRadius": "32px",
+      "border": "0px none rgb(255, 255, 255)",
+      "boxShadow": "none",
+      "fontSize": "14px",
+      "fontWeight": "500",
+      "height": "48px"
+    }
+  ],
+  "cards": [
+    {
+      "label": "card",
+      "background": "#FFFFFF",
+      "backgroundImage": "",
+      "backdropFilter": "",
+      "color": "#050505",
+      "padding": "32px",
+      "borderRadius": "16px",
+      "border": "1px solid rgb(239, 239, 239)",
+      "boxShadow": "none",
+      "fontSize": "14px",
+      "fontWeight": "400",
+      "height": "459.391px"
+    },
+    {
+      "label": "card",
+      "background": "#FFFFFF",
+      "backgroundImage": "",
+      "backdropFilter": "",
+      "color": "#050505",
+      "padding": "16px",
+      "borderRadius": "16px",
+      "border": "0px none rgb(5, 5, 5)",
+      "boxShadow": "none",
+      "fontSize": "14px",
+      "fontWeight": "400",
+      "height": "299px"
+    }
+  ],
+  "nav": {
+    "label": "navigation",
+    "background": "transparent",
+    "backgroundImage": "",
+    "backdropFilter": "",
+    "color": "#050505",
+    "padding": "0px",
+    "borderRadius": "0px",
+    "border": "0px none rgb(5, 5, 5)",
+    "boxShadow": "none",
+    "fontSize": "14px",
+    "fontWeight": "400",
+    "height": "30px"
+  },
+  "chips": [
+    {
+      "label": "SUCCESS",
+      "background": "#00722D",
+      "color": "#FFFFFF",
+      "padding": "2px 8px",
+      "borderRadius": "32px",
+      "border": "0px none rgb(255, 255, 255)",
+      "boxShadow": "none",
+      "fontSize": "10px",
+      "fontWeight": "400",
+      "height": "20px"
+    }
+  ],
+  "statCells": [],
+  "tabs": [
+    {
+      "label": "Summary",
+      "background": "transparent",
+      "color": "#050505",
+      "padding": "0px",
+      "borderRadius": "0px",
+      "border": "0px none rgb(5, 5, 5)",
+      "boxShadow": "none",
+      "fontSize": "14px",
+      "fontWeight": "400",
+      "height": "34px"
+    }
+  ],
+  "backgrounds": [
+    {
+      "value": "url(\"data:image/svg+xml,%3csvg%20width='590'%20height='192'%20viewBox='0%200%20590%20192'%20fill='none'%20xmlns='http://www.w3.org/2000/svg'%3e%3cpath%20opacity='0.18'%20fill-rule='evenodd'%20clip-rule='evenodd'%20d='M263.906%20100.227L298.771%20135.092L229.463%20204.4C219.277%20214.585%20205.717%20220.19%20191.283%20220.19C176.849%20220.19%20163.289%20214.585%20153.104%20204.4L80.5111%20131.808C73.0982%20124.395%2069%20114.511%2069%20103.994C69%2093.4774%2073.0681%2083.6236%2080.5111%2076.1805L267.19%20-110.499C274.603%20-117.912%20284.487%20-122.01%20295.004%20-122.01C305.52%20-122.01%20315.374%20-117.942%20322.817%20-110.499L383.688%20-49.6283C366.12%20-46.7656%20349.787%20-38.9308%20336.558%20-26.9676L295.004%20-68.5222L122.488%20103.994L191.313%20172.82L263.906%20100.227ZM436.924%203.57803C436.928%203.58132%20436.931%203.58462%20436.934%203.58792L509.496%2076.1502C524.834%2091.4883%20524.834%20116.439%20509.496%20131.777L322.817%20318.487C315.404%20325.899%20305.52%20329.998%20295.004%20329.998C284.487%20329.998%20274.633%20325.93%20267.19%20318.487L206.32%20257.616C223.858%20254.753%20240.22%20246.919%20253.449%20234.956L295.004%20276.51L467.52%20103.994L398.694%2035.1983L326.102%20107.791L291.207%2072.8958L360.515%203.58792C370.73%20-6.62745%20384.29%20-12.2323%20398.724%20-12.2323C413.15%20-12.2323%20426.734%20-6.60369%20436.917%203.57065C436.919%203.5731%20436.922%203.57557%20436.924%203.57803Z'%20fill='url(%23paint0_linear_983_18550)'/%3e%3cdefs%3e%3clinearGradient%20id='paint0_linear_983_18550'%20x1='104.5'%20y1='97.5'%20x2='488'%20y2='104'%20gradientUnits='userSpaceOnUse'%3e%3cstop%20stop-color='%23E2E2E2'/%3e%3cstop%20offset='1'%20stop-color='%23CACACA'/%3e%3c/linearGradient%3e%3c/defs%3e%3c/svg%3e\"), none",
+      "area": 322560
+    }
+  ],
+  "glass": [
+    {
+      "backdropFilter": "blur(2px)",
+      "background": "rgba(0, 0, 0, 0.8)",
+      "border": "0px none rgb(5, 5, 5)",
+      "borderRadius": "0px",
+      "boxShadow": "",
+      "area": 2073600
+    }
+  ]
+}

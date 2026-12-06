@@ -1,0 +1,11 @@
+{
+ "d1": "This is Tunai. A real, private codebase. About three quarters of a million lines of code.",
+ "d2": "And this is a real bug report. Cleanup can delete a newer OTP.",
+ "d3": "I'm not going to open an editor. I'm not going to write a prompt. I'm just going to add one label.",
+ "d4": "That label hires an agent. It quotes ten HBAR, and it's paid on Hedera before it touches a single line.",
+ "d5": "Now it works. It buys its own inference, reads the issue, and fixes it in a copy of the repo, running the same type check and lint a developer would.",
+ "d6": "About six minutes later, there's a pull request. Four files. And a regression test that fails without the fix.",
+ "d7": "And it doesn't just say it's done. This is the receipt. What was checked. What passed. And what it couldn't verify. Real Redis. Production behavior. Marked in red.",
+ "d8": "The agent runs like a business. Ten HBAR in. Under four of inference out. And if an agent keeps losing money, it gets shut down.",
+ "d9": "That's zerd. Hire the agent. Check the receipt."
+}

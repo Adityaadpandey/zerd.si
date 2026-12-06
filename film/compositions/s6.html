@@ -1,0 +1,35 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; background: #0a0a0a; color: #f2f0ea; font-family: "Archivo Black", sans-serif; overflow: hidden; }
+    .blk { position: absolute; left: 120px; right: 120px; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; }
+    .big { font-size: 170px; line-height: 0.95; letter-spacing: -0.02em; text-transform: uppercase; }
+    .mid { font-size: 150px; line-height: 0.95; letter-spacing: -0.02em; text-transform: uppercase; }
+    .lime { color: #d7ff3a; }
+    .mute { color: #8d8b84; }
+  </style>
+  <div id="root" data-composition-id="s6" data-width="1920" data-height="1080">
+    <div id="s6-a" class="blk clip" data-start="0.4" data-duration="4.2" data-track-index="0">
+      <div class="big mute" id="s6-a1">You hire people.</div>
+      <div class="big mute" id="s6-a2">You subscribe.</div>
+      <div class="big" id="s6-a3">You pay for tokens.</div>
+    </div>
+    <div id="s6-b" class="blk clip" data-start="4.81" data-duration="2.7" data-track-index="0">
+      <div class="big">Tomorrow,<br>you hire<br><span class="lime">intelligence.</span></div>
+    </div>
+    <div id="s6-c" class="blk clip" data-start="7.64" data-duration="2.7" data-track-index="0">
+      <div class="big" id="s6-c1">Specialized.</div>
+      <div class="big" id="s6-c2">Autonomous.</div>
+      <div class="big lime" id="s6-c3">Accountable.</div>
+    </div>
+    <div id="s6-d" class="blk clip" data-start="10.47" data-duration="2.85" data-track-index="0">
+      <div class="mid">And you won't<br>have to take<br>its word for it.</div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const pop = (id, at) => tl.fromTo(id, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.18, ease: "power4.out" }, at);
+    pop("#s6-a1", 0.4); pop("#s6-a2", 1.7); pop("#s6-a3", 3.0); pop("#s6-b", 4.81);
+    pop("#s6-c1", 7.64); pop("#s6-c2", 8.3); pop("#s6-c3", 8.95); pop("#s6-d", 10.47);
+    window.__timelines["s6"] = tl;
+  </script>
+</template>
